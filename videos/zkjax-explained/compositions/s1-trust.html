@@ -1,0 +1,400 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: var(--font-body, 'Inter', sans-serif);
+      color: var(--color-ink, #101820);
+    }
+    .s1-bg {
+      position: absolute;
+      inset: 0;
+      background-color: var(--color-ground-aluminum, #DCE2E8);
+      background-image:
+        linear-gradient(to right, rgba(16, 24, 32, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(16, 24, 32, 0.06) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+    .s1-clip-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #s1-headline-wrap {
+      position: absolute;
+      left: 120px;
+      top: 74px;
+      width: 1680px;
+    }
+    .s1-headline {
+      font-family: var(--font-display, 'Outfit', sans-serif);
+      font-weight: 800;
+      font-size: 66px;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      color: #101820;
+    }
+    .s1-word {
+      display: inline-block;
+      margin-right: 14px;
+    }
+    .s1-word-accent {
+      color: #B9250E;
+    }
+
+    /* Left Worked Carrier: tokens [4x4] */
+    #s1-prompt-plate {
+      position: absolute;
+      left: 120px;
+      top: 248px;
+      width: 470px;
+      height: 520px;
+      background: #F8FAFC;
+      border: 3px solid #101820;
+      border-radius: 4px;
+      box-shadow: 8px 8px 0px rgba(16, 24, 32, 0.18);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .s1-plate-bar {
+      background: #101820;
+      color: #F8FAFC;
+      padding: 14px 20px;
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-weight: 600;
+      font-size: 28px;
+      letter-spacing: -0.01em;
+    }
+    .s1-matrix-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      padding: 22px 22px 12px 22px;
+    }
+    .s1-cell {
+      background: #E6ECF2;
+      border: 2px solid #94A3B8;
+      border-radius: 3px;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-weight: 600;
+      font-size: 28px;
+      font-variant-numeric: tabular-nums;
+      color: #101820;
+    }
+    .s1-cell-hi {
+      background: #DBEAFE;
+      border-color: #1D4ED8;
+      color: #1E3A8A;
+    }
+    .s1-plate-foot {
+      padding: 14px 22px 20px 22px;
+      border-top: 2px solid #CBD5E1;
+      font-size: 29px;
+      font-weight: 700;
+      color: #1D4ED8;
+    }
+
+    /* Right Vault: tf_params (153 params) */
+    #s1-vault-plate {
+      position: absolute;
+      left: 1330px;
+      top: 248px;
+      width: 470px;
+      height: 520px;
+      background: #E9EFF5;
+      border: 3px solid #101820;
+      border-radius: 4px;
+      box-shadow: 8px 8px 0px rgba(16, 24, 32, 0.18);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .s1-vault-rows {
+      padding: 20px 22px 10px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .s1-vault-row {
+      background: #F8FAFC;
+      border: 2px solid #64748B;
+      border-radius: 3px;
+      padding: 13px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 28px;
+      font-weight: 600;
+      color: #101820;
+    }
+    .s1-vault-dim {
+      color: #334155;
+    }
+    .s1-vault-foot {
+      padding: 14px 22px 20px 22px;
+      border-top: 2px solid #94A3B8;
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 28px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    /* Center Conduit & Threat Assembly */
+    #s1-conduit-rail {
+      position: absolute;
+      left: 590px;
+      top: 422px;
+      width: 740px;
+      height: 16px;
+      background: #101820;
+    }
+    #s1-unverified-clamp {
+      position: absolute;
+      left: 665px;
+      top: 306px;
+      width: 590px;
+      background: #C92A12;
+      color: #FFFFFF;
+      border: 3px solid #101820;
+      border-radius: 4px;
+      padding: 18px 24px;
+      box-shadow: 6px 6px 0px rgba(16, 24, 32, 0.24);
+      text-align: center;
+      font-family: var(--font-display, 'Outfit', sans-serif);
+      font-weight: 800;
+      font-size: 36px;
+      letter-spacing: -0.01em;
+    }
+    #s1-swap-threat {
+      position: absolute;
+      left: 640px;
+      top: 472px;
+      width: 640px;
+      background: #FFF2EF;
+      border: 3px solid #C92A12;
+      border-radius: 4px;
+      padding: 20px 24px;
+      box-shadow: 6px 6px 0px rgba(16, 24, 32, 0.16);
+    }
+    .s1-threat-title {
+      font-weight: 800;
+      font-size: 30px;
+      color: #991B1B;
+      margin-bottom: 8px;
+    }
+    .s1-threat-sub {
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-weight: 600;
+      font-size: 28px;
+      color: #101820;
+    }
+
+    /* Bridge Decorator Trigger */
+    #s1-decorator-bridge {
+      position: absolute;
+      left: 635px;
+      top: 668px;
+      width: 650px;
+      background: #0F2942;
+      color: #F2F6FA;
+      border: 3px solid #101820;
+      border-radius: 4px;
+      padding: 18px 24px;
+      box-shadow: 6px 6px 0px rgba(16, 24, 32, 0.28);
+      text-align: center;
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-weight: 600;
+      font-size: 31px;
+    }
+    .s1-dec-tag {
+      color: #7DD3FC;
+    }
+
+    #s1-bottom-note {
+      position: absolute;
+      left: 120px;
+      top: 868px;
+      width: 1680px;
+      background: #F8FAFC;
+      border: 2px solid #101820;
+      border-radius: 4px;
+      padding: 18px 28px;
+      font-size: 31px;
+      font-weight: 700;
+      color: #101820;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .s1-note-right {
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-weight: 600;
+      font-size: 28px;
+      color: #1D4ED8;
+    }
+
+    /* Causal Transition Portal into World 2 (#0F2942) */
+    #s1-portal {
+      position: absolute;
+      inset: 0;
+      background: #0F2942;
+      transform-origin: 960px 705px;
+      opacity: 0;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s1-trust" data-width="1920" data-height="1080">
+    <div id="s1-bg-clip" class="clip s1-clip-layer" data-start="0" data-duration="7.5" data-track-index="1">
+      <div class="s1-bg"></div>
+    </div>
+
+    <div id="s1-main-clip" class="clip s1-clip-layer" data-start="0" data-duration="7.5" data-track-index="2" data-beat="hook-trust-gap">
+      <div id="s1-stage-inner" class="s1-clip-layer">
+        <div id="s1-headline-wrap">
+          <h1 class="s1-headline">
+            <span id="s1-w1" class="s1-word">Did</span>
+            <span id="s1-w2" class="s1-word s1-word-accent">THOSE</span>
+            <span id="s1-w3" class="s1-word">weights</span>
+            <span id="s1-w4" class="s1-word">compute</span>
+            <span id="s1-w5" class="s1-word s1-word-accent">THIS</span>
+            <span id="s1-w6" class="s1-word">prediction?</span>
+          </h1>
+        </div>
+
+        <div id="s1-conduit-rail"></div>
+
+        <div id="s1-prompt-plate">
+          <div class="s1-plate-bar">PRIVATE INPUT · tokens[4×4]</div>
+          <div class="s1-matrix-grid">
+            <div class="s1-cell s1-cell-hi">0.42</div>
+            <div class="s1-cell">-0.18</div>
+            <div class="s1-cell">0.71</div>
+            <div class="s1-cell">0.09</div>
+            <div class="s1-cell">-0.31</div>
+            <div class="s1-cell s1-cell-hi">0.64</div>
+            <div class="s1-cell">-0.05</div>
+            <div class="s1-cell">0.27</div>
+            <div class="s1-cell">0.15</div>
+            <div class="s1-cell">-0.44</div>
+            <div class="s1-cell s1-cell-hi">0.53</div>
+            <div class="s1-cell">-0.12</div>
+            <div class="s1-cell">-0.08</div>
+            <div class="s1-cell">0.39</div>
+            <div class="s1-cell">0.22</div>
+            <div class="s1-cell s1-cell-hi">-0.51</div>
+          </div>
+          <div class="s1-plate-foot">Sensitive client prompt (secret)</div>
+        </div>
+
+        <div id="s1-vault-plate">
+          <div class="s1-plate-bar">MODEL VAULT · 153 PARAMS</div>
+          <div class="s1-vault-rows">
+            <div class="s1-vault-row"><span>wq, wk, wv, wo</span><span class="s1-vault-dim" style="white-space:nowrap">4×[4×4]</span></div>
+            <div class="s1-vault-row"><span>rms1, rms2</span><span class="s1-vault-dim" style="white-space:nowrap">2×[4]</span></div>
+            <div class="s1-vault-row"><span>w1, b1, w2, b2</span><span class="s1-vault-dim" style="white-space:nowrap">4→8→4</span></div>
+          </div>
+          <div class="s1-vault-foot">model_root: 0x5f9a…c81e</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="s1-clamp-clip" class="clip s1-clip-layer" data-start="1.15" data-duration="6.35" data-track-index="3">
+      <div id="s1-unverified-clamp">? UNVERIFIED BLACK-BOX API</div>
+    </div>
+
+    <div id="s1-threat-clip" class="clip s1-clip-layer" data-start="2.55" data-duration="4.95" data-track-index="4">
+      <div id="s1-swap-threat">
+        <div class="s1-threat-title">Silent risk without a proof:</div>
+        <div class="s1-threat-sub">Cheap model swap  ·  +0.5 logit tamper</div>
+      </div>
+      <div id="s1-bottom-note">
+        <span>Need: prove exact Transformer execution with weights &amp; prompt hidden</span>
+        <span class="s1-note-right">privacy="full_zk"</span>
+      </div>
+    </div>
+
+    <div id="s1-bridge-clip" class="clip s1-clip-layer" data-start="4.75" data-duration="2.75" data-track-index="5">
+      <div id="s1-decorator-bridge">Enter <span class="s1-dec-tag">@zkjax.verifiable</span> →</div>
+      <div id="s1-portal" data-layout-allow-overflow></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      // Frame 0 is already rich: w1..w3, prompt plate, and vault plate are visible at t=0.
+      // Words w4..w6 sharpen in via optical blur (zero translate) over 0.06..0.42s, then hold dead still.
+      ["#s1-w4", "#s1-w5", "#s1-w6"].forEach((sel, idx) => {
+        tl.fromTo(
+          sel,
+          { opacity: 0, filter: "blur(6px)" },
+          { opacity: 1, filter: "blur(0px)", duration: 0.15, ease: "power4.out" },
+          0.06 + idx * 0.08
+        );
+      });
+
+      // Subtle mechanical settle on the conduit rail connecting prompt -> vault
+      tl.fromTo(
+        "#s1-conduit-rail",
+        { scaleX: 0.35, transformOrigin: "left center" },
+        { scaleX: 1, duration: 0.45, ease: "expo.out" },
+        0.12
+      );
+
+      // t=1.15s: Vermilion '? UNVERIFIED BLACK-BOX API' clamp stamps onto the conduit
+      tl.fromTo(
+        "#s1-unverified-clamp",
+        { scale: 1.22, y: -22, opacity: 0 },
+        { scale: 1, y: 0, opacity: 1, duration: 0.34, ease: "back.out(1.35)" },
+        1.15
+      );
+
+      // t=2.55s: Swap / tamper warning plate and bottom requirement bar lock into place
+      tl.fromTo(
+        "#s1-swap-threat",
+        { y: 24, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.42, ease: "expo.out" },
+        2.55
+      );
+      tl.fromTo(
+        "#s1-bottom-note",
+        { opacity: 0, filter: "blur(6px)" },
+        { opacity: 1, filter: "blur(0px)", duration: 0.32, ease: "power3.out" },
+        2.85
+      );
+
+      // t=4.75s: @zkjax.verifiable dark Prussian plate snaps onto the lower conduit
+      tl.fromTo(
+        "#s1-decorator-bridge",
+        { scale: 0.88, opacity: 0 },
+        { scale: 1, opacity: 1, duration: 0.35, ease: "back.out(1.35)" },
+        4.75
+      );
+
+      // t=6.80s..7.46s: Causal 'Object becomes the world' transition — @zkjax.verifiable expands into World 2 (#0F2942)
+      tl.fromTo(
+        "#s1-stage-inner",
+        { filter: "blur(0px)", opacity: 1 },
+        { filter: "blur(12px)", opacity: 0.15, duration: 0.45, ease: "power2.in", immediateRender: false },
+        6.82
+      );
+      tl.fromTo(
+        "#s1-portal",
+        { opacity: 0, scaleX: 0.34, scaleY: 0.08 },
+        { opacity: 1, scaleX: 1.02, scaleY: 1.02, duration: 0.62, ease: "power3.inOut" },
+        6.82
+      );
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["s1-trust"] = tl;
+    })();
+  </script>
+</template>

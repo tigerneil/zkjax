@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>zkjax: JAX Pallas Zero-Knowledge Proof Framework for Transparent AI</title>
+  <style>
+    :root {
+      --bg-primary: #0b0f19;
+      --bg-card: #131b2e;
+      --bg-code: #080c14;
+      --accent: #38bdf8;
+      --accent-secondary: #818cf8;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #1e293b;
+      --success: #34d399;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Directional View Transitions (modern-web-guidance: directional-navigation-transitions) */
+    @keyframes slide-to-left {
+      to { transform: translateX(-100%); }
+    }
+    @keyframes slide-from-right {
+      from { transform: translateX(100%); }
+    }
+    @keyframes slide-to-right {
+      to { transform: translateX(100%); }
+    }
+    @keyframes slide-from-left {
+      from { transform: translateX(-100%); }
+    }
+
+    ::view-transition-group(root) {
+      animation: 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    html:active-view-transition-type(forward)::view-transition-old(root) {
+      animation-name: slide-to-left;
+    }
+    html:active-view-transition-type(forward)::view-transition-new(root) {
+      animation-name: slide-from-right;
+    }
+    html:active-view-transition-type(backward)::view-transition-old(root) {
+      animation-name: slide-to-right;
+    }
+    html:active-view-transition-type(backward)::view-transition-new(root) {
+      animation-name: slide-from-left;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      ::view-transition-group(root) {
+        animation: none !important;
+      }
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 2.5rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(19, 27, 46, 0.75);
+      backdrop-filter: blur(8px);
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--accent);
+      letter-spacing: 0.03em;
+    }
+
+    .progress-text {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2.5rem 4rem;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .slide {
+      display: none;
+      width: 100%;
+    }
+
+    .slide.active {
+      display: block;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 0.3rem 0.85rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 1.25rem;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    h1 {
+      font-size: 3.1rem;
+      line-height: 1.15;
+      margin-bottom: 1.25rem;
+      background: linear-gradient(135deg, #ffffff 0%, #38bdf8 55%, #818cf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    h2 {
+      font-size: 2.25rem;
+      margin-bottom: 1.25rem;
+      color: #ffffff;
+    }
+
+    p.lead {
+      font-size: 1.35rem;
+      line-height: 1.6;
+      color: var(--text-muted);
+      margin-bottom: 2rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5rem;
+      margin-top: 1.5rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.25rem;
+      margin-top: 1.5rem;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+
+    .card h3 {
+      color: var(--accent);
+      font-size: 1.2rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .card p, .card li {
+      color: var(--text-muted);
+      line-height: 1.55;
+      font-size: 1.02rem;
+    }
+
+    ul {
+      padding-left: 1.25rem;
+    }
+
+    li + li {
+      margin-top: 0.5rem;
+    }
+
+    pre {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      overflow-x: auto;
+      font-family: "JetBrains Mono", "Fira Code", Menlo, monospace;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      color: #e2e8f0;
+      margin-top: 1rem;
+    }
+
+    .formula {
+      background: rgba(129, 140, 248, 0.1);
+      border-left: 4px solid var(--accent-secondary);
+      padding: 1rem 1.5rem;
+      border-radius: 0 8px 8px 0;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 1.1rem;
+      color: #e0e7ff;
+      margin: 1.25rem 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1.25rem;
+      background: var(--bg-card);
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.9rem 1.2rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: rgba(56, 189, 248, 0.1);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    td {
+      color: var(--text-main);
+    }
+
+    .stat-number {
+      font-size: 2.4rem;
+      font-weight: 800;
+      color: var(--success);
+      margin-bottom: 0.35rem;
+    }
+
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 2.5rem;
+      border-top: 1px solid var(--border);
+      background: rgba(19, 27, 46, 0.75);
+    }
+
+    .controls {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    button {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 0.55rem 1.2rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">zkjax // Transparent AI on JAX + Pallas</div>
+    <div class="progress-text" id="slide-counter">Slide 1 / 9</div>
+  </header>
+
+  <main>
+    <!-- Slide 1 -->
+    <section class="slide active">
+      <span class="tag">Zero-Knowledge Machine Learning (zkML)</span>
+      <h1>zkjax: JAX Pallas Zero-Knowledge Proof Framework for Transparent AI</h1>
+      <p class="lead">
+        Compile standard JAX neural networks into layered GKR + Sumcheck + LogUp + BaseFold/FRI proofs accelerated by Pallas hardware kernels.
+      </p>
+      <div class="grid-3">
+        <div class="card">
+          <h3>Automatic jaxpr Compiler</h3>
+          <p>Traces standard JAX functions (<code>jnp.matmul</code>, <code>jax.nn.relu</code>, <code>zkjax.nn.gelu</code>) into verifiable arithmetic &amp; lookup circuits.</p>
+        </div>
+        <div class="card">
+          <h3>Pallas Kernel Backend</h3>
+          <p>Custom <code>pl.pallas_call</code> kernels for finite-field MatMul, Radix-2 NTT, Sumcheck folding, and Poseidon2 Merkle trees.</p>
+        </div>
+        <div class="card">
+          <h3>Transparent AI Receipts</h3>
+          <p>Prove inference against a public <code>ModelCommitment</code> without revealing proprietary weights or private user inputs.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 2 -->
+    <section class="slide">
+      <span class="tag">Motivation</span>
+      <h2>The Transparent AI Dilemma</h2>
+      <p class="lead">How can users and regulators verify AI predictions without compromising model IP or sensitive user data?</p>
+      <div class="grid-2">
+        <div class="card">
+          <h3>1. Unverifiable Black-Box APIs</h3>
+          <ul>
+            <li>Cloud inference endpoints can silently downgrade models, quantize aggressively, or alter outputs.</li>
+            <li>Auditors need cryptographic proof that output <code>y</code> was produced by committed model <code>Commit(&theta;)</code> on input <code>x</code>.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>2. Why Native JAX + Pallas?</h3>
+          <ul>
+            <li>Existing zkML tools export PyTorch/JAX to ONNX and call external C++/Rust provers.</li>
+            <li><strong>zkjax</strong> keeps model definition, tracing, witness generation, and Pallas kernel proving inside a single unified JAX runtime.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 3 -->
+    <section class="slide">
+      <span class="tag">System Architecture</span>
+      <h2>End-to-End Compilation &amp; Proof Pipeline</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>1. Trace &amp; Quantize (<code>zkjax.tracer</code>)</h3>
+          <ul>
+            <li><code>jax.make_jaxpr</code> captures the exact DAG of linear, elementwise, and non-linear ops.</li>
+            <li><code>QuantConfig</code> quantizes floats into signed fixed-point field elements (scale <code>S = 2^6 = 64</code>).</li>
+            <li>Automatically inserts verified <code>rescale</code> gates after every <code>matmul</code> and <code>mul</code>.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>2. Prove &amp; Verify (<code>zkjax.proofs</code>)</h3>
+          <ul>
+            <li><strong>Weights &amp; Wires</strong>: Committed via BaseFold + FRI over Poseidon2 Merkle trees.</li>
+            <li><strong>MatMul &amp; Hadamard</strong>: Proven via Thaler's GKR Sumcheck in <code>O(log K)</code> rounds.</li>
+            <li><strong>Activations</strong>: Proven via LogUp Logarithmic Derivative lookup arguments.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 4 -->
+    <section class="slide">
+      <span class="tag">Finite Field Arithmetic</span>
+      <h2>BabyBear Prime Field &amp; 64-Bit JAX</h2>
+      <div class="formula">
+        p = 15 &middot; 2<sup>27</sup> + 1 = 2,013,265,921 &lt; 2<sup>31</sup> &nbsp;|&nbsp; Generator g = 31 &nbsp;|&nbsp; Two-Adicity = 27
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <h3>Overflow-Free int64</h3>
+          <p>Every product satisfies <code>a &middot; b &lt; 2<sup>62</sup> &lt; 2<sup>63</sup> - 1</code>, fitting directly in signed <code>jnp.int64</code> Pallas tiles without multi-limb carry overhead.</p>
+        </div>
+        <div class="card">
+          <h3>2<sup>27</sup> Radix-2 NTT Roots</h3>
+          <p>Supports native Cooley-Tukey Radix-2 NTTs and shifted-coset Low-Degree Extensions up to length <code>2<sup>27</sup></code>.</p>
+        </div>
+        <div class="card">
+          <h3>Extension Field F<sub>p<sup>2</sup></sub></h3>
+          <p>Quadratic extension <code>F<sub>p</sub>[u]/(u<sup>2</sup> - 11)</code> and Mersenne-31 (<code>2<sup>31</sup> - 1</code>) included out of the box.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 5 -->
+    <section class="slide">
+      <span class="tag">Hardware Acceleration</span>
+      <h2>Pallas Cryptographic Kernels (<code>zkjax.pallas_kernels</code>)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Module</th>
+            <th>Pallas Kernels</th>
+            <th>Key Architectural Optimization</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>field_kernels.py</code></td>
+            <td><code>pallas_matmul_mod</code>, <code>pallas_field_fma</code></td>
+            <td>2D <code>BlockSpec</code> grid streaming across <code>K</code> tiles with per-tile modular reduction</td>
+          </tr>
+          <tr>
+            <td><code>ntt_kernels.py</code></td>
+            <td><code>pallas_ntt</code>, <code>pallas_intt</code>, <code>pallas_coset_lde</code></td>
+            <td>Stage-invariant <code>(N // 2,)</code> butterfly shape so all <code>log2(N)</code> stages share 1 XLA kernel</td>
+          </tr>
+          <tr>
+            <td><code>sumcheck_kernels.py</code></td>
+            <td><code>pallas_mle_fold</code>, <code>pallas_sumcheck_deg2/3</code></td>
+            <td>Dynamic <code>r_ref</code> challenge input + fused <code>t &in; {0,1,2,3}</code> round evaluation</td>
+          </tr>
+          <tr>
+            <td><code>hash_kernels.py</code></td>
+            <td><code>pallas_poseidon2_permute</code>, <code>compress</code></td>
+            <td>Width-8 <code>x<sup>7</sup></code> S-box sponge + batch Davies-Meyer 2-to-1 Merkle tree compression</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Slide 6 -->
+    <section class="slide">
+      <span class="tag">Linear Layers</span>
+      <h2>Thaler's O(N<sup>2</sup>) GKR MatMul Sumcheck</h2>
+      <div class="formula">
+        ~C(r<sub>i</sub>, r<sub>j</sub>) = &sum;<sub>k &in; {0,1}<sup>log K</sup></sub> ~A(r<sub>i</sub>, k) &middot; ~B(k, r<sub>j</sub>) (mod p)
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Prover Complexity: O(MK + KN)</h3>
+          <ul>
+            <li>Folds <code>A</code> along <code>r<sub>i</sub></code> using <code>pallas_mle_fold</code> to get <code>f<sub>A</sub>(k) = ~A(r<sub>i</sub>, k)</code>.</li>
+            <li>Folds <code>B</code> along <code>r<sub>j</sub></code> using <code>pallas_matmul_mod(B, eq(r<sub>j</sub>))</code> to get <code>f<sub>B</sub>(k)</code>.</li>
+            <li>Avoids materializing <code>O(MKN)</code> multiplication gates in the proof trace.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>2D Power-of-Two Grid Alignment</h3>
+          <ul>
+            <li>Matrices are zero-padded to <code>(M<sub>pad</sub>, K<sub>pad</sub>)</code> and <code>(K<sub>pad</sub>, N<sub>pad</sub>)</code> before commitment.</li>
+            <li>Guarantees <code>C<sub>pad</sub> = A<sub>pad</sub> &middot; B<sub>pad</sub></code> holds identically across the entire boolean hypercube.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 7 -->
+    <section class="slide">
+      <span class="tag">Non-Linear Activations</span>
+      <h2>LogUp Lookup Arguments for ReLU, GELU &amp; SiLU</h2>
+      <div class="formula">
+        &sum;<sub>i &in; {0,1}<sup>k</sup></sub> 1 / (&gamma; - (x<sub>i</sub> + &beta; y<sub>i</sub>)) &equiv; &sum;<sub>j=0</sub><sup>|T|-1</sup> m<sub>j</sub> / (&gamma; - (t<sub>x,j</sub> + &beta; t<sub>y,j</sub>)) (mod p)
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>1. Degree-3 Reciprocal Sumcheck</h3>
+          <p>Proves every witness reciprocal <code>h(i) = (&gamma; - x(i) - &beta; y(i))<sup>-1</sup></code> is well-formed over <code>{0,1}<sup>k</sup></code>:</p>
+          <div class="formula" style="font-size: 0.92rem;">
+            &sum;<sub>i</sub> ~eq(&rho;, i) &middot; h(i) &middot; (&gamma; - x(i) - &beta; y(i)) = 1
+          </div>
+        </div>
+        <div class="card">
+          <h3>2. Hypercube Midpoint Sum Binding</h3>
+          <p>Opens <code>~h</code> at <code>(2<sup>-1</sup>, ..., 2<sup>-1</sup>)</code> via BaseFold/FRI to cryptographically bind the grand sum:</p>
+          <div class="formula" style="font-size: 0.92rem;">
+            &sum;<sub>i &in; {0,1}<sup>k</sup></sub> h(i) &equiv; 2<sup>k</sup> &middot; ~h(2<sup>-1</sup>, ..., 2<sup>-1</sup>) (mod p)
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 8 -->
+    <section class="slide">
+      <span class="tag">Developer Ergonomics</span>
+      <h2>Transparent AI in 10 Lines of Standard JAX</h2>
+      <pre><code>import jax, jax.numpy as jnp, zkjax
+
+@zkjax.verifiable(frac_bits=6, table_bits=11, privacy="weights_only")
+def verifiable_ai_scorer(params: dict[str, jax.Array], x: jax.Array) -> jax.Array:
+    h = jnp.matmul(x, params["w1"]) + params["b1"]
+    h = jax.nn.relu(h)
+    h = jnp.matmul(h, params["w2"]) + params["b2"]
+    return zkjax.nn.gelu(h)
+
+# 1. Commit to private weights (publish `pub_comm`; keep `params` secret)
+prover_state = verifiable_ai_scorer.commit(params, x)
+
+# 2. Prove inference on Pallas &amp; verify using ONLY public commitment
+zk_pred, receipt = verifiable_ai_scorer.prove(params, x, prover_state=prover_state)
+report = verifiable_ai_scorer.verify(receipt, model_commitment=prover_state.public_commitment, public_inputs=x)
+assert report.valid</code></pre>
+    </section>
+
+    <!-- Slide 9 -->
+    <section class="slide">
+      <span class="tag">Evaluation &amp; Results</span>
+      <h2>Benchmarks &amp; Cryptographic Tamper Resistance</h2>
+      <div class="grid-3">
+        <div class="card">
+          <div class="stat-number">39&times;</div>
+          <h3>JIT Cache Speedup</h3>
+          <p>Caching Pallas kernels via <code>@lru_cache</code> + dynamic challenge refs cut 11-test suite runtime from 879s to <strong>22.6s</strong>.</p>
+        </div>
+        <div class="card">
+          <div class="stat-number">0.0082</div>
+          <h3>Max Quantization Diff</h3>
+          <p>High numerical fidelity on 2-layer ReLU + GELU MLP vs. IEEE-754 <code>float32</code> with 6 fractional bits.</p>
+        </div>
+        <div class="card">
+          <div class="stat-number">100%</div>
+          <h3>Tamper Detection</h3>
+          <p>Any modification to model weights, public inputs, or claimed predictions deterministically fails verification.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="progress-text">Use &larr; / &rarr; arrow keys or buttons to navigate</div>
+    <div class="controls">
+      <button id="prev-btn" type="button" disabled>&larr; Previous</button>
+      <button id="next-btn" type="button">Next &rarr;</button>
+    </div>
+  </footer>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const counter = document.getElementById('slide-counter');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    let currentIndex = 0;
+
+    function updateSlideDOM(nextIndex) {
+      slides[currentIndex].classList.remove('active');
+      currentIndex = nextIndex;
+      slides[currentIndex].classList.add('active');
+      counter.textContent = `Slide ${currentIndex + 1} / ${slides.length}`;
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = currentIndex === slides.length - 1;
+    }
+
+    function navigateSlide(nextIndex) {
+      if (nextIndex < 0 || nextIndex >= slides.length || nextIndex === currentIndex) {
+        return;
+      }
+      const direction = nextIndex > currentIndex ? 'forward' : 'backward';
+      const updateDOM = () => updateSlideDOM(nextIndex);
+
+      if (!document.startViewTransition) {
+        updateDOM();
+        return;
+      }
+
+      document.startViewTransition({
+        update: updateDOM,
+        types: [direction]
+      });
+    }
+
+    prevBtn.addEventListener('click', () => navigateSlide(currentIndex - 1));
+    nextBtn.addEventListener('click', () => navigateSlide(currentIndex + 1));
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault();
+        navigateSlide(currentIndex + 1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        navigateSlide(currentIndex - 1);
+      }
+    });
+  </script>
+</body>
+</html>

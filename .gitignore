@@ -1,0 +1,23 @@
+# Python / virtualenvs / caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# macOS
+.DS_Store
+._*
+
+# HyperFrames generated caches & rendered video outputs
+videos/zkjax-explained/.hyperframes/
+videos/zkjax-explained/.media/
+videos/zkjax-explained/.thumbnails/
+videos/zkjax-explained/.waveform-cache/
+videos/zkjax-explained/renders/

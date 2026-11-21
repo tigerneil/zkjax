@@ -1,0 +1,261 @@
+<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[
+    {"id":"color-ground-aluminum","type":"color","label":"Stage 1 Ground (Aluminum)","default":"#DCE2E8"},
+    {"id":"color-ground-blueprint","type":"color","label":"Stage 2 Ground (Blueprint)","default":"#0F2942"},
+    {"id":"color-ground-sheet","type":"color","label":"Stage 3 Ground (Verification Sheet)","default":"#F4F6F8"},
+    {"id":"color-ink","type":"color","label":"Primary Ink","default":"#101820"},
+    {"id":"color-accent","type":"color","label":"Proof Accent (Vermilion)","default":"#C92A12"},
+    {"id":"font-display","type":"string","label":"Display Font","default":"Outfit"},
+    {"id":"font-body","type":"string","label":"Body Font","default":"Inter"},
+    {"id":"font-mono","type":"string","label":"Code & Math Font","default":"IBM Plex Mono"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>zkjax v0.3 — End-to-End F_{p^4} GKR &amp; Batched BaseFold Proofs for Transparent AI</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="assets/zkjax-data.js"></script>
+    <style>
+      :root {
+        --color-ground-aluminum: #DCE2E8;
+        --color-ground-blueprint: #0F2942;
+        --color-ground-sheet: #F4F6F8;
+        --color-ink: #101820;
+        --color-accent: #C92A12;
+        --font-display: 'Outfit', sans-serif;
+        --font-body: 'Inter', sans-serif;
+        --font-mono: 'IBM Plex Mono', monospace;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #DCE2E8;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+      }
+      #base-plate {
+        position: absolute;
+        inset: 0;
+        background: #DCE2E8;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="45"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <div id="base-plate" data-layout-ignore></div>
+
+      <!-- Track 1: Graphics Sub-Compositions (5 scenes tiling 0.0s .. 45.0s seamlessly) -->
+      <div
+        id="s1-trust"
+        class="clip"
+        data-composition-id="s1-trust"
+        data-composition-src="compositions/s1-trust.html"
+        data-start="0"
+        data-duration="7.5"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 1"
+      ></div>
+
+      <div
+        id="s2-trace"
+        class="clip"
+        data-composition-id="s2-trace"
+        data-composition-src="compositions/s2-trace.html"
+        data-start="7.5"
+        data-duration="8"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 2"
+      ></div>
+
+      <div
+        id="s3-pallas-gkr"
+        class="clip"
+        data-composition-id="s3-pallas-gkr"
+        data-composition-src="compositions/s3-pallas-gkr.html"
+        data-start="15.5"
+        data-duration="9.5"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 3"
+      ></div>
+
+      <div
+        id="s4-logup-basefold"
+        class="clip"
+        data-composition-id="s4-logup-basefold"
+        data-composition-src="compositions/s4-logup-basefold.html"
+        data-start="25"
+        data-duration="9.5"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 4"
+      ></div>
+
+      <div
+        id="s5-payoff"
+        class="clip"
+        data-composition-id="s5-payoff"
+        data-composition-src="compositions/s5-payoff.html"
+        data-start="34.5"
+        data-duration="10.5"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 5"
+      ></div>
+
+      <!-- Track 2: Spot Foley SFX on exact visible screen actions (non-overlapping, 1 frame after picture hit) -->
+      <audio
+        id="sfx-clamp-pop"
+        class="clip"
+        src="assets/sfx/pop.mp3"
+        data-start="1.18"
+        data-duration="0.7"
+        data-track-index="2"
+        data-volume="0.32"
+      ></audio>
+      <audio
+        id="sfx-bridge-click"
+        class="clip"
+        src="assets/sfx/click.mp3"
+        data-start="4.78"
+        data-duration="0.4"
+        data-track-index="2"
+        data-volume="0.34"
+      ></audio>
+      <audio
+        id="sfx-portal-whoosh"
+        class="clip"
+        src="assets/sfx/whoosh.mp3"
+        data-start="6.95"
+        data-duration="0.6"
+        data-track-index="2"
+        data-volume="0.34"
+      ></audio>
+      <audio
+        id="sfx-decorator-typing"
+        class="clip"
+        src="assets/sfx/typing.mp3"
+        data-start="7.75"
+        data-duration="1.15"
+        data-track-index="2"
+        data-volume="0.28"
+        data-fade-out="0.2"
+      ></audio>
+      <audio
+        id="sfx-r1cs-strike"
+        class="clip"
+        src="assets/sfx/click.mp3"
+        data-start="10.65"
+        data-duration="0.4"
+        data-track-index="2"
+        data-volume="0.32"
+      ></audio>
+      <audio
+        id="sfx-gkr-wire-cut"
+        class="clip"
+        src="assets/sfx/pop.mp3"
+        data-start="21.28"
+        data-duration="0.7"
+        data-track-index="2"
+        data-volume="0.35"
+      ></audio>
+      <audio
+        id="sfx-caliper-lock"
+        class="clip"
+        src="assets/sfx/click.mp3"
+        data-start="27.45"
+        data-duration="0.4"
+        data-track-index="2"
+        data-volume="0.30"
+      ></audio>
+      <audio
+        id="sfx-basefold-seal"
+        class="clip"
+        src="assets/sfx/pop.mp3"
+        data-start="30.68"
+        data-duration="0.7"
+        data-track-index="2"
+        data-volume="0.36"
+      ></audio>
+      <audio
+        id="sfx-sheet-whoosh"
+        class="clip"
+        src="assets/sfx/whoosh.mp3"
+        data-start="33.90"
+        data-duration="0.6"
+        data-track-index="2"
+        data-volume="0.34"
+      ></audio>
+      <audio
+        id="sfx-payoff-impact"
+        class="clip"
+        src="assets/sfx/impact.mp3"
+        data-start="36.75"
+        data-duration="1.38"
+        data-track-index="2"
+        data-volume="0.38"
+        data-fade-out="0.35"
+      ></audio>
+      <audio
+        id="sfx-tamper-reject"
+        class="clip"
+        src="assets/sfx/click.mp3"
+        data-start="38.18"
+        data-duration="0.4"
+        data-track-index="2"
+        data-volume="0.34"
+      ></audio>
+
+      <!-- Track 3: Single Payoff Build Riser (cresting right into 1.05s benchmark payoff at 36.75s) -->
+      <audio
+        id="sfx-payoff-riser"
+        class="clip"
+        src="assets/sfx/riser.mp3"
+        data-start="26.75"
+        data-duration="10"
+        data-track-index="3"
+        data-volume="0.22"
+        data-fade-in="1.2"
+      ></audio>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

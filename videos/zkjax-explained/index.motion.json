@@ -1,0 +1,9 @@
+{
+  "duration": 45,
+  "assertions": [
+    { "kind": "appearsBy", "selector": "#s1-prompt-plate", "bySec": 0.2 },
+    { "kind": "before", "a": "#s1-prompt-plate", "b": "#s1-unverified-clamp" },
+    { "kind": "staysInFrame", "selector": "#s1-prompt-plate" },
+    { "kind": "staysInFrame", "selector": "#s1-vault-plate" }
+  ]
+}

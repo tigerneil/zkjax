@@ -1,0 +1,370 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: var(--font-body, 'Inter', sans-serif);
+      color: #F2F6FA;
+    }
+    .s4-bg {
+      position: absolute;
+      inset: 0;
+      background-color: var(--color-ground-blueprint, #0F2942);
+      background-image:
+        linear-gradient(to right, rgba(125, 211, 252, 0.09) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(125, 211, 252, 0.09) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+    .s4-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #s4-headline {
+      position: absolute;
+      left: 120px;
+      top: 72px;
+      width: 1680px;
+      font-family: var(--font-display, 'Outfit', sans-serif);
+      font-weight: 800;
+      font-size: 62px;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      color: #F2F6FA;
+    }
+    .s4-hl-cyan {
+      color: #7DD3FC;
+    }
+
+    /* Left Top: Dense 1D LogUp Activations */
+    #s4-logup-plate {
+      position: absolute;
+      left: 120px;
+      top: 204px;
+      width: 810px;
+      height: 356px;
+      background: #081829;
+      border: 3px solid #7DD3FC;
+      border-radius: 4px;
+      box-shadow: 8px 8px 0px rgba(4, 10, 18, 0.55);
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .s4-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      font-size: 32px;
+      color: #F2F6FA;
+    }
+    .s4-tag {
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 28px;
+      font-weight: 600;
+      color: #7DD3FC;
+    }
+    .s4-eq-box {
+      background: #133352;
+      border: 2px solid #476A8F;
+      border-radius: 3px;
+      padding: 16px 20px;
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 29px;
+      font-weight: 600;
+      color: #FFFFFF;
+      text-align: center;
+    }
+    .s4-sub {
+      font-size: 28px;
+      font-weight: 600;
+      color: #B6C6D9;
+    }
+
+    /* Left Bottom: Range-Checked Euclidean Fixed-Point Rescaling */
+    #s4-rescale-plate {
+      position: absolute;
+      left: 120px;
+      top: 590px;
+      width: 810px;
+      height: 374px;
+      background: #133352;
+      border: 3px solid #F2F6FA;
+      border-radius: 4px;
+      box-shadow: 8px 8px 0px rgba(4, 10, 18, 0.5);
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .s4-caliper-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: #081829;
+      border: 2px solid #7DD3FC;
+      border-radius: 4px;
+      padding: 16px 20px;
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 30px;
+      font-weight: 700;
+    }
+    #s4-jaw-l,
+    #s4-jaw-r {
+      background: #C92A12;
+      color: #FFFFFF;
+      padding: 6px 14px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    /* Right: Unified Monomial-Basis BaseFold PCS */
+    #s4-basefold-plate {
+      position: absolute;
+      left: 970px;
+      top: 204px;
+      width: 830px;
+      height: 760px;
+      background: #081829;
+      border: 3px solid #F2F6FA;
+      border-radius: 4px;
+      box-shadow: 8px 8px 0px rgba(4, 10, 18, 0.55);
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .s4-bf-title {
+      font-family: var(--font-display, 'Outfit', sans-serif);
+      font-weight: 800;
+      font-size: 36px;
+      color: #F2F6FA;
+    }
+    .s4-mobius-box {
+      background: #102C47;
+      border: 2px solid #7DD3FC;
+      border-radius: 4px;
+      padding: 20px 24px;
+    }
+    .s4-mobius-lbl {
+      font-size: 28px;
+      font-weight: 700;
+      color: #7DD3FC;
+      margin-bottom: 8px;
+    }
+    .s4-mobius-eq {
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 29px;
+      font-weight: 600;
+      color: #FFFFFF;
+    }
+    .s4-converge-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    .s4-branch {
+      background: #133352;
+      border: 2px solid #94A3B8;
+      border-radius: 4px;
+      padding: 18px 20px;
+      text-align: center;
+    }
+    .s4-branch-t {
+      font-weight: 800;
+      font-size: 29px;
+      color: #F2F6FA;
+      margin-bottom: 6px;
+    }
+    .s4-branch-s {
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 28px;
+      font-weight: 600;
+      color: #7DD3FC;
+    }
+    #s4-root-seal {
+      background: #C92A12;
+      color: #FFFFFF;
+      border: 3px solid #FFFFFF;
+      border-radius: 4px;
+      padding: 22px 24px;
+      text-align: center;
+      box-shadow: 6px 6px 0px rgba(4, 10, 18, 0.45);
+    }
+    .s4-seal-main {
+      font-family: var(--font-display, 'Outfit', sans-serif);
+      font-weight: 800;
+      font-size: 38px;
+      margin-bottom: 6px;
+    }
+    .s4-seal-sub {
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 28px;
+      font-weight: 600;
+      color: #FFFFFF;
+    }
+    .s4-salt-note {
+      font-size: 28px;
+      font-weight: 600;
+      color: #B6C6D9;
+    }
+
+    /* Causal Transition Flood into World 3 (#F4F6F8) */
+    #s4-flood {
+      position: absolute;
+      inset: 0;
+      background: #F4F6F8;
+      transform-origin: 1385px 775px;
+      opacity: 0;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s4-logup-basefold" data-width="1920" data-height="1080">
+    <div id="s4-bg-clip" class="clip s4-layer" data-start="0" data-duration="9.5" data-track-index="1">
+      <div class="s4-bg"></div>
+    </div>
+
+    <div id="s4-logup-clip" class="clip s4-layer" data-start="0" data-duration="9.5" data-track-index="2" data-beat="proof-logup-basefold">
+      <div id="s4-stage-body" class="s4-layer">
+        <h1 id="s4-headline">Exact lookups + <span class="s4-hl-cyan">3 batched</span> BaseFold Merkle roots</h1>
+
+        <div id="s4-logup-plate">
+          <div class="s4-hdr">
+            <span>LogUp Non-Linearities</span>
+            <span class="s4-tag">4,096 rows (2^12)</span>
+          </div>
+          <div class="s4-eq-box">Σ 1/(γ + x_i) = Σ m_t/(γ + t)  ·  exp, rsqrt, SiLU</div>
+          <div class="s4-sub">Exact act(0) validity-mask compensation on non-power-of-2 shapes</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="s4-rescale-clip" class="clip s4-layer" data-start="1.75" data-duration="7.75" data-track-index="3">
+      <div id="s4-rescale-plate">
+        <div class="s4-hdr">
+          <span>Euclidean Rescale Proof</span>
+          <span class="s4-tag">X_raw = 128·Y + R</span>
+        </div>
+        <div class="s4-caliper-row">
+          <span id="s4-jaw-l">−64 ≤</span>
+          <span>Remainder R</span>
+          <span id="s4-jaw-r">≤ +63</span>
+        </div>
+        <div class="s4-sub">Sparse 1D LogUp range check blocks modular wrap-around forgery</div>
+      </div>
+    </div>
+
+    <div id="s4-bf-clip" class="clip s4-layer" data-start="3.5" data-duration="6" data-track-index="4">
+      <div id="s4-basefold-plate">
+        <div class="s4-bf-title">1-Pass Interleaved Batched BaseFold PCS</div>
+
+        <div id="s4-mobius" class="s4-mobius-box">
+          <div class="s4-mobius-lbl">Pallas Fast Möbius + F_{p^4} Barycentric Fold</div>
+          <div class="s4-mobius-eq">(u, v) ↦ (u, v − u mod p)  →  Monomial P(Z)</div>
+        </div>
+
+        <div id="s4-branches" class="s4-converge-grid">
+          <div class="s4-branch">
+            <div class="s4-branch-t">Batch MLE Sumcheck</div>
+            <div class="s4-branch-s">222 claims · 1 shared α</div>
+          </div>
+          <div class="s4-branch">
+            <div class="s4-branch-t">Column-Packed FRI</div>
+            <div class="s4-branch-s">190 opens → 3 packed</div>
+          </div>
+        </div>
+
+        <div id="s4-root-seal">
+          <div class="s4-seal-main">3 PACKED ROOTS</div>
+          <div class="s4-seal-sub">76.9 KB Binary Wire · Zero split-tree gap</div>
+        </div>
+
+        <div class="s4-salt-note">2Q Vandermonde LDE blinding + 124-bit Poseidon2 salts</div>
+      </div>
+      <div id="s4-flood" data-layout-allow-overflow></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      // Whole-line optical focus entrance (blur 8px -> 0 in 0.18s, zero translate)
+      tl.fromTo(
+        "#s4-headline",
+        { opacity: 0, filter: "blur(8px)" },
+        { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" },
+        0.10
+      );
+
+      // LogUp plate opens from Scene 3's morphed 40-wire conduit
+      tl.fromTo(
+        "#s4-logup-plate",
+        { scaleX: 0.92, opacity: 0 },
+        { scaleX: 1, opacity: 1, duration: 0.42, ease: "expo.out" },
+        0.08
+      );
+
+      // t=1.75s: Euclidean Rescale plate + mechanical caliper jaws snapping onto [-64, +63] at t=2.45s
+      tl.fromTo(
+        "#s4-rescale-plate",
+        { y: 26, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.4, ease: "expo.out" },
+        1.75
+      );
+      tl.fromTo(
+        "#s4-jaw-l",
+        { x: -34, opacity: 0 },
+        { x: 0, opacity: 1, duration: 0.32, ease: "back.out(1.4)" },
+        2.42
+      );
+      tl.fromTo(
+        "#s4-jaw-r",
+        { x: 34, opacity: 0 },
+        { x: 0, opacity: 1, duration: 0.32, ease: "back.out(1.4)" },
+        2.42
+      );
+
+      // t=3.50s: Unified BaseFold panel builds down into ONE SHARED lde_root seal at t=5.65s (root 30.65s)
+      tl.fromTo(
+        "#s4-basefold-plate",
+        { x: 34, opacity: 0 },
+        { x: 0, opacity: 1, duration: 0.42, ease: "expo.out" },
+        3.50
+      );
+      tl.fromTo(
+        "#s4-mobius",
+        { opacity: 0, y: 16 },
+        { opacity: 1, y: 0, duration: 0.32, ease: "power3.out" },
+        3.95
+      );
+      tl.fromTo(
+        "#s4-branches",
+        { opacity: 0, y: 16 },
+        { opacity: 1, y: 0, duration: 0.34, ease: "power3.out" },
+        4.65
+      );
+      tl.fromTo(
+        "#s4-root-seal",
+        { scale: 1.18, opacity: 0 },
+        { scale: 1, opacity: 1, duration: 0.36, ease: "back.out(1.35)" },
+        5.65
+      );
+
+      // t=8.76s..9.46s: Causal 'Object becomes the world / Colour flood' — lde_root opens crisp #F4F6F8 Verification Sheet
+      tl.fromTo(
+        "#s4-flood",
+        { opacity: 0, scaleX: 0.32, scaleY: 0.14 },
+        { opacity: 1, scaleX: 1.04, scaleY: 1.04, duration: 0.62, ease: "power2.inOut" },
+        8.78
+      );
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["s4-logup-basefold"] = tl;
+    })();
+  </script>
+</template>

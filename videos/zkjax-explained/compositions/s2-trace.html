@@ -1,0 +1,461 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: var(--font-body, 'Inter', sans-serif);
+      color: #F2F6FA;
+    }
+    .s2-bg {
+      position: absolute;
+      inset: 0;
+      background-color: var(--color-ground-blueprint, #0F2942);
+      background-image:
+        linear-gradient(to right, rgba(125, 211, 252, 0.09) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(125, 211, 252, 0.09) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+    .s2-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #s2-headline {
+      position: absolute;
+      left: 120px;
+      top: 72px;
+      width: 1680px;
+      font-family: var(--font-display, 'Outfit', sans-serif);
+      font-weight: 800;
+      font-size: 62px;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      color: #F2F6FA;
+    }
+    .s2-hl-cyan {
+      color: #7DD3FC;
+    }
+
+    /* Left: Python @zkjax.verifiable code plate + worked tensor quantization */
+    #s2-code-plate {
+      position: absolute;
+      left: 120px;
+      top: 204px;
+      width: 770px;
+      height: 410px;
+      background: #081829;
+      border: 3px solid #7DD3FC;
+      border-radius: 4px;
+      box-shadow: 8px 8px 0px rgba(4, 10, 18, 0.55);
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .s2-code-hdr {
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 28px;
+      font-weight: 600;
+      color: #B6C6D9;
+      border-bottom: 2px solid #1E3A5F;
+      padding-bottom: 12px;
+    }
+    .s2-code-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 28px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    #s2-dec-line {
+      background: #C92A12;
+      color: #FFFFFF;
+      padding: 10px 14px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+    .s2-fn-line {
+      color: #F2F6FA;
+      padding-left: 6px;
+    }
+    .s2-ret-line {
+      color: #7DD3FC;
+      padding-left: 34px;
+    }
+    .s2-code-foot {
+      font-size: 28px;
+      font-weight: 600;
+      color: #B6C6D9;
+    }
+
+    /* Left bottom: Worked [4x4] tensor converting float32 -> Q7 BabyBear */
+    #s2-quant-clip {
+      position: absolute;
+      left: 120px;
+      top: 646px;
+      width: 770px;
+      height: 318px;
+      pointer-events: none;
+      overflow: visible;
+    }
+    #s2-quant-plate {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #133352;
+      border: 3px solid #F2F6FA;
+      border-radius: 4px;
+      box-shadow: 8px 8px 0px rgba(4, 10, 18, 0.45);
+      padding: 22px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .s2-quant-title {
+      font-weight: 700;
+      font-size: 30px;
+      color: #F2F6FA;
+      display: flex;
+      justify-content: space-between;
+    }
+    .s2-quant-badge {
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      color: #7DD3FC;
+      font-size: 28px;
+    }
+    .s2-quant-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #081829;
+      border: 2px solid #476A8F;
+      border-radius: 3px;
+      padding: 16px 20px;
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 28px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .s2-quant-sub {
+      font-size: 28px;
+      font-weight: 600;
+      color: #B6C6D9;
+    }
+
+    /* Right Top: Old R1CS Myth Turned Over */
+    #s2-r1cs-clip {
+      position: absolute;
+      left: 930px;
+      top: 204px;
+      width: 870px;
+      height: 248px;
+      pointer-events: none;
+      overflow: visible;
+    }
+    #s2-r1cs-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+    #s2-r1cs-box {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #152C44;
+      border: 2px solid #64748B;
+      border-radius: 4px;
+      padding: 22px 28px;
+    }
+    .s2-r1cs-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      font-weight: 700;
+      font-size: 30px;
+      color: #CBD5E1;
+      margin-bottom: 14px;
+    }
+    .s2-r1cs-desc {
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 28px;
+      font-weight: 600;
+      color: #B6C6D9;
+      line-height: 1.4;
+    }
+    #s2-r1cs-strike {
+      position: absolute;
+      left: 28px;
+      top: 194px;
+      width: 814px;
+      height: 8px;
+      background: #E03E1A;
+      transform-origin: left center;
+    }
+    #s2-r1cs-stamp {
+      position: static;
+      flex-shrink: 0;
+      background: #C92A12;
+      color: #FFFFFF;
+      border: 2px solid #FFFFFF;
+      border-radius: 3px;
+      padding: 6px 14px;
+      font-family: var(--font-display, 'Outfit', sans-serif);
+      font-weight: 800;
+      font-size: 28px;
+    }
+
+    /* Right Bottom: jax.make_jaxpr 54-gate Layered ZKCircuit */
+    #s2-jaxpr-clip {
+      position: absolute;
+      left: 930px;
+      top: 484px;
+      width: 870px;
+      height: 480px;
+      pointer-events: none;
+      overflow: visible;
+    }
+    #s2-jaxpr-box {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #0A1E33;
+      border: 3px solid #F2F6FA;
+      border-radius: 4px;
+      box-shadow: 8px 8px 0px rgba(4, 10, 18, 0.55);
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .s2-jaxpr-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 30px;
+      font-weight: 600;
+      color: #7DD3FC;
+    }
+    .s2-gate-stack {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .s2-gate-node {
+      background: #133352;
+      border: 2px solid #7DD3FC;
+      border-radius: 4px;
+      padding: 18px 20px;
+    }
+    #s2-gate-matmul {
+      background: #C92A12;
+      border: 3px solid #FFFFFF;
+    }
+    .s2-gate-name {
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-weight: 700;
+      font-size: 29px;
+      color: #FFFFFF;
+      margin-bottom: 6px;
+    }
+    .s2-gate-meta {
+      font-size: 28px;
+      font-weight: 600;
+      color: #E2E8F0;
+    }
+    .s2-jaxpr-foot {
+      font-size: 29px;
+      font-weight: 700;
+      color: #F2F6FA;
+      border-top: 2px solid #1E3A5F;
+      padding-top: 14px;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s2-trace" data-width="1920" data-height="1080">
+    <div id="s2-bg-clip" class="clip s2-layer" data-start="0" data-duration="8" data-track-index="1">
+      <div class="s2-bg"></div>
+    </div>
+
+    <div id="s2-title-clip" class="clip s2-layer" data-start="0" data-duration="8" data-track-index="2" data-beat="reveal-jaxpr-trace">
+      <div id="s2-scene-fade" class="s2-layer">
+        <h1 id="s2-headline">One JAX decorator traces a <span class="s2-hl-cyan">54-gate</span> layered circuit</h1>
+
+        <div id="s2-code-plate">
+          <div class="s2-code-hdr">examples/transparent_ai_demo.py · Pure JAX</div>
+          <div class="s2-code-lines">
+            <div><span id="s2-dec-line">@zkjax.verifiable(frac_bits=7, privacy="full_zk")</span></div>
+            <div id="s2-fn-1" class="s2-fn-line">def private_transformer(p, tokens):</div>
+            <div id="s2-fn-2" class="s2-ret-line">return zkjax.nn.transformer_block(p, tokens)</div>
+          </div>
+          <div class="s2-code-foot">No manual circuit DSL — traced directly via jax.make_jaxpr</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="s2-quant-clip" class="clip" data-start="1.7" data-duration="6.3" data-track-index="3">
+      <div id="s2-quant-plate">
+        <div class="s2-quant-title">
+          <span>Carrier: tokens[4×4]</span>
+          <span class="s2-quant-badge">Q7 · scale 128</span>
+        </div>
+        <div class="s2-quant-row">
+          <span>[0.42, −0.18]</span>
+          <span style="color:#7DD3FC">→</span>
+          <span>[54, 2013265898]</span>
+        </div>
+        <div class="s2-quant-sub">BabyBear p = 2,013,265,921 · 2Q blind + 124b salts</div>
+      </div>
+    </div>
+
+    <div id="s2-r1cs-clip" class="clip" data-start="2.1" data-duration="5.9" data-track-index="4">
+      <div id="s2-r1cs-wrap">
+        <div id="s2-r1cs-box">
+          <div class="s2-r1cs-hdr">
+            <span>Traditional ZKML: Flat R1CS / PlonK</span>
+            <span id="s2-r1cs-stamp">BYPASSED</span>
+          </div>
+          <div class="s2-r1cs-desc">
+            Flattens (M×K)×(K×N) MatMul → O(MKN) gates<br />
+            Massive degree-O(MKN) NTT witness blowup
+          </div>
+        </div>
+        <div id="s2-r1cs-strike"></div>
+      </div>
+    </div>
+
+    <div id="s2-jaxpr-clip" class="clip" data-start="3.55" data-duration="4.45" data-track-index="5">
+      <div id="s2-jaxpr-box">
+        <div class="s2-jaxpr-hdr">
+          <span>jax.make_jaxpr → ZKCircuit</span>
+          <span>54 Gates</span>
+        </div>
+        <div class="s2-gate-stack">
+          <div id="s2-gate-1" class="s2-gate-node">
+            <div class="s2-gate-name">1. RMSNorm</div>
+            <div class="s2-gate-meta">rsqrt lookup + rescale</div>
+          </div>
+          <div id="s2-gate-matmul" class="s2-gate-node">
+            <div class="s2-gate-name">2. Q · K^T MatMul</div>
+            <div class="s2-gate-meta">[4×4] × [4×4] Pallas</div>
+          </div>
+          <div id="s2-gate-3" class="s2-gate-node">
+            <div class="s2-gate-name">3. Softmax · V</div>
+            <div class="s2-gate-meta">exp + O(1) reduce_sum</div>
+          </div>
+          <div id="s2-gate-4" class="s2-gate-node">
+            <div class="s2-gate-name">4. FFN Residual</div>
+            <div class="s2-gate-meta">[4→8→4] + add</div>
+          </div>
+        </div>
+        <div class="s2-jaxpr-foot">Next: dive inside Gate 2 (Q · K^T MatMul) →</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      // Headline optical focus entrance (zero translate, dead still once revealed)
+      tl.fromTo(
+        "#s2-headline",
+        { opacity: 0, filter: "blur(6px)" },
+        { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" },
+        0.08
+      );
+
+      // Code plate settles from the incoming portal; decorator clarifies in place
+      tl.fromTo(
+        "#s2-code-plate",
+        { scale: 0.95, opacity: 0 },
+        { scale: 1, opacity: 1, duration: 0.35, ease: "expo.out" },
+        0.05
+      );
+      tl.fromTo(
+        "#s2-dec-line",
+        { opacity: 0 },
+        { opacity: 1, duration: 0.25, ease: "power2.out" },
+        0.18
+      );
+      tl.fromTo(
+        "#s2-fn-1",
+        { opacity: 0 },
+        { opacity: 1, duration: 0.25, ease: "power2.out" },
+        0.95
+      );
+      tl.fromTo(
+        "#s2-fn-2",
+        { opacity: 0 },
+        { opacity: 1, duration: 0.25, ease: "power2.out" },
+        1.18
+      );
+
+      // t=1.70s: Worked [4x4] tensor quantizes float32 -> Q7 BabyBear
+      tl.fromTo(
+        "#s2-quant-plate",
+        { y: 26, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.42, ease: "expo.out" },
+        1.70
+      );
+
+      // t=2.10s: R1CS box enters, then gets struck through at t=2.95s
+      tl.fromTo(
+        "#s2-r1cs-box",
+        { opacity: 0, x: 28 },
+        { opacity: 1, x: 0, duration: 0.36, ease: "power3.out" },
+        2.10
+      );
+      tl.fromTo(
+        "#s2-r1cs-strike",
+        { scaleX: 0, opacity: 0 },
+        { scaleX: 1, opacity: 1, duration: 0.28, ease: "power4.out" },
+        2.95
+      );
+      tl.fromTo(
+        "#s2-r1cs-stamp",
+        { scale: 1.28, opacity: 0 },
+        { scale: 1, opacity: 1, duration: 0.28, ease: "back.out(1.4)" },
+        3.12
+      );
+
+      // t=3.55s: Layered ZKCircuit container & staggered 4 stages
+      tl.fromTo(
+        "#s2-jaxpr-box",
+        { y: 28, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.4, ease: "expo.out" },
+        3.55
+      );
+      ["#s2-gate-1", "#s2-gate-matmul", "#s2-gate-3", "#s2-gate-4"].forEach((sel, idx) => {
+        tl.fromTo(
+          sel,
+          { scale: 0.92, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 0.32, ease: "power3.out" },
+          3.85 + idx * 0.22
+        );
+      });
+
+      // t=7.30s..7.96s: Causal 'Carry across' — Q·K^T MatMul carries left into Scene 3's Pallas stage
+      tl.fromTo(
+        "#s2-scene-fade, #s2-quant-plate, #s2-r1cs-wrap",
+        { opacity: 1, filter: "blur(0px)" },
+        { opacity: 0, filter: "blur(8px)", duration: 0.36, ease: "power2.in", immediateRender: false },
+        7.34
+      );
+      tl.fromTo(
+        "#s2-jaxpr-box",
+        { x: 0, y: 0, scale: 1, opacity: 1 },
+        { x: -760, y: -240, scale: 0.96, opacity: 0.15, duration: 0.58, ease: "power3.inOut", immediateRender: false },
+        7.34
+      );
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["s2-trace"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,493 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: var(--font-body, 'Inter', sans-serif);
+      color: #101820;
+    }
+    .s5-bg {
+      position: absolute;
+      inset: 0;
+      background-color: var(--color-ground-sheet, #F4F6F8);
+      background-image:
+        linear-gradient(to right, rgba(16, 24, 32, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(16, 24, 32, 0.05) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+    .s5-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    /* Beat A (0..5.7s): Measured Benchmark Chart + Tamper Rejection */
+    #s5-a-headline {
+      position: absolute;
+      left: 120px;
+      top: 66px;
+      width: 1680px;
+      font-family: var(--font-display, 'Outfit', sans-serif);
+      font-weight: 800;
+      font-size: 64px;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      color: #101820;
+    }
+    .s5-vermilion {
+      color: #B9250E;
+    }
+
+    #s5-chart-plate {
+      position: absolute;
+      left: 120px;
+      top: 178px;
+      width: 1680px;
+      height: 492px;
+      background: #FFFFFF;
+      border: 3px solid #101820;
+      border-radius: 4px;
+      box-shadow: 8px 8px 0px rgba(16, 24, 32, 0.16);
+      padding: 26px 34px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .s5-chart-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 31px;
+      font-weight: 800;
+      color: #101820;
+    }
+    .s5-chart-src {
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 28px;
+      font-weight: 600;
+      color: #334155;
+    }
+    .s5-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 26px;
+      padding: 8px 0;
+    }
+    .s5-bar-row {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      align-items: center;
+      gap: 24px;
+    }
+    .s5-bar-lbl {
+      font-size: 30px;
+      font-weight: 700;
+      color: #101820;
+    }
+    .s5-bar-track {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+    }
+    #s5-bar-prove {
+      width: 760px;
+      height: 68px;
+      background: #CBD5E1;
+      border: 3px solid #334155;
+      border-radius: 3px;
+      transform-origin: left center;
+    }
+    .s5-prove-val {
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 32px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #334155;
+    }
+    #s5-bar-verify {
+      width: 154px;
+      height: 76px;
+      background: #C92A12;
+      border: 3px solid #101820;
+      border-radius: 3px;
+      transform-origin: left center;
+    }
+    #s5-verify-num {
+      font-family: var(--font-display, 'Outfit', sans-serif);
+      font-size: 56px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #B9250E;
+    }
+    #s5-verify-callout {
+      font-size: 30px;
+      font-weight: 800;
+      color: #1D4ED8;
+    }
+    .s5-chart-foot {
+      border-top: 2px solid #E2E8F0;
+      padding-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 28px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    /* Tamper Detection Strip */
+    .s5-audit-grid {
+      position: absolute;
+      left: 120px;
+      top: 700px;
+      width: 1680px;
+      height: 270px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+    }
+    .s5-audit-honest {
+      background: #FFFFFF;
+      border: 3px solid #101820;
+      border-radius: 4px;
+      box-shadow: 6px 6px 0px rgba(16, 24, 32, 0.14);
+      padding: 22px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .s5-audit-tamper {
+      background: #FFF2EF;
+      border: 3px solid #C92A12;
+      border-radius: 4px;
+      box-shadow: 6px 6px 0px rgba(16, 24, 32, 0.14);
+      padding: 22px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .s5-audit-top {
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 28px;
+      font-weight: 600;
+      color: #101820;
+    }
+    .s5-stamp-ok {
+      background: #101820;
+      color: #FFFFFF;
+      padding: 14px 20px;
+      border-radius: 3px;
+      font-family: var(--font-display, 'Outfit', sans-serif);
+      font-weight: 800;
+      font-size: 32px;
+      text-align: center;
+    }
+    #s5-stamp-reject {
+      background: #C92A12;
+      color: #FFFFFF;
+      padding: 14px 20px;
+      border-radius: 3px;
+      font-family: var(--font-display, 'Outfit', sans-serif);
+      font-weight: 800;
+      font-size: 32px;
+      text-align: center;
+    }
+
+    /* Beat B (5.7..10.5s): Final One-Line Claim + Answered Worked Conduit */
+    #s5-b-kicker {
+      position: absolute;
+      left: 140px;
+      top: 126px;
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 31px;
+      font-weight: 600;
+      color: #1D4ED8;
+    }
+    #s5-b-claim {
+      position: absolute;
+      left: 140px;
+      top: 206px;
+      width: 1640px;
+      font-family: var(--font-display, 'Outfit', sans-serif);
+      font-weight: 800;
+      font-size: 80px;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      color: #101820;
+    }
+    #s5-answered-conduit {
+      position: absolute;
+      left: 140px;
+      top: 470px;
+      width: 1640px;
+      height: 330px;
+      background: #FFFFFF;
+      border: 3px solid #101820;
+      border-radius: 4px;
+      box-shadow: 10px 10px 0px rgba(16, 24, 32, 0.18);
+      padding: 30px 38px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .s5-ans-flow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .s5-ans-node {
+      background: #E8EEF4;
+      border: 3px solid #101820;
+      border-radius: 4px;
+      padding: 20px 24px;
+      width: 430px;
+      text-align: center;
+    }
+    .s5-ans-node-t {
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 29px;
+      font-weight: 700;
+      color: #101820;
+      margin-bottom: 6px;
+    }
+    .s5-ans-node-s {
+      font-size: 28px;
+      font-weight: 600;
+      color: #334155;
+    }
+    .s5-ans-receipt {
+      background: #C92A12;
+      color: #FFFFFF;
+      border: 3px solid #101820;
+      border-radius: 4px;
+      padding: 22px 28px;
+      flex: 1;
+      text-align: center;
+    }
+    .s5-ans-rec-t {
+      font-family: var(--font-display, 'Outfit', sans-serif);
+      font-weight: 800;
+      font-size: 38px;
+      margin-bottom: 4px;
+    }
+    .s5-ans-rec-s {
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 28px;
+      font-weight: 600;
+      color: #FFFFFF;
+    }
+    .s5-ans-metrics {
+      border-top: 2px solid #CBD5E1;
+      padding-top: 18px;
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 28px;
+      font-weight: 600;
+      color: #101820;
+    }
+    #s5-b-foot {
+      position: absolute;
+      left: 140px;
+      top: 856px;
+      width: 1640px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 30px;
+      font-weight: 700;
+      color: #334155;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s5-payoff" data-width="1920" data-height="1080">
+    <div id="s5-bg-clip" class="clip s5-layer" data-start="0" data-duration="10.5" data-track-index="1">
+      <div class="s5-bg"></div>
+    </div>
+
+    <!-- Beat A: Benchmark Payoff & Tamper Rejection (0.0s .. 5.7s local = 34.5s .. 40.2s root) -->
+    <div id="s5-beat-a-clip" class="clip s5-layer" data-start="0" data-duration="5.7" data-track-index="2" data-beat="payoff-verified-1s">
+      <div id="s5-beat-a" class="s5-layer">
+        <h1 id="s5-a-headline">Full-ZK Transformer verified in <span class="s5-vermilion">85.2 milliseconds</span></h1>
+
+        <div id="s5-chart-plate">
+          <div class="s5-chart-hdr">
+            <span>Pre-RMSNorm Transformer (4×4 tokens · 153 params · 54 gates)</span>
+            <span class="s5-chart-src">Pallas CPU · Q7.12</span>
+          </div>
+
+          <div class="s5-bars">
+            <div class="s5-bar-row">
+              <div class="s5-bar-lbl">v0.2 Unbatched (F_p)</div>
+              <div class="s5-bar-track">
+                <div id="s5-bar-prove"></div>
+                <span class="s5-prove-val">419.1 ms · 293.2 KB</span>
+              </div>
+            </div>
+
+            <div class="s5-bar-row">
+              <div class="s5-bar-lbl">v0.3 Batched (F_{p^4})</div>
+              <div class="s5-bar-track">
+                <div id="s5-bar-verify"></div>
+                <span id="s5-verify-num">85.2 ms</span>
+                <span id="s5-verify-callout">4.9× faster · 3.8× smaller · +92.9b soundness</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="s5-chart-foot">
+            <span>76.9 KB · 107.0b F_{p^4} · 0.0071 MAE</span>
+            <span>MLP 25.1 ms · Llama-2H 111.2 ms (98.6 KB)</span>
+          </div>
+        </div>
+
+        <div id="s5-audit-wrap" class="s5-audit-grid">
+          <div class="s5-audit-honest">
+            <div class="s5-audit-top">verify(honest_receipt) · tokens[4×4]</div>
+            <div class="s5-stamp-ok">PASSED · 54 GATES VERIFIED</div>
+          </div>
+          <div class="s5-audit-tamper">
+            <div class="s5-audit-top">verify(receipt + 0.5 logit drift)</div>
+            <div id="s5-stamp-reject">TAMPER REJECTED</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Beat B: Final One-Line Claim & Answered Conduit (5.7s .. 10.5s local = 40.2s .. 45.0s root) -->
+    <div id="s5-beat-b-clip" class="clip s5-layer" data-start="5.7" data-duration="4.8" data-track-index="2" data-beat="claim-transparent-ai" data-hold>
+      <div id="s5-beat-b" class="s5-layer">
+        <div id="s5-b-kicker">zkjax v0.3  ·  F_{p^4} GKR + Sparse LogUp + 1-Pass Batched BaseFold</div>
+
+        <h2 id="s5-b-claim">
+          Prove the model ran.<br />
+          Keep weights and prompts <span class="s5-vermilion">private.</span>
+        </h2>
+
+        <div id="s5-answered-conduit">
+          <div class="s5-ans-flow">
+            <div class="s5-ans-node">
+              <div class="s5-ans-node-t">tokens[4×4]</div>
+              <div class="s5-ans-node-s">Private Prompt (2Q+Salt)</div>
+            </div>
+
+            <div class="s5-ans-receipt">
+              <div class="s5-ans-rec-t">ZKReceipt · VERIFIED IN 85.2 ms</div>
+              <div class="s5-ans-rec-s">76.9 KB Wire · 3 Opens · 54 Gates</div>
+            </div>
+
+            <div class="s5-ans-node">
+              <div class="s5-ans-node-t">153-Param Vault</div>
+              <div class="s5-ans-node-s">Private Model Weights</div>
+            </div>
+          </div>
+
+          <div class="s5-ans-metrics">
+            <span>25.1 ms MLP Verify</span>
+            <span>111.2 ms Llama-2H</span>
+            <span>107.0b F_{p^4} Soundness</span>
+            <span>135× vs Prove (11.5s)</span>
+          </div>
+        </div>
+
+        <div id="s5-b-foot">
+          <span>Pure JAX · CPU interpret · GPU Triton · TPU Mosaic</span>
+          <span>@zkjax.verifiable</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      const verifyCounter = { val: 419.1 };
+      const numEl = document.getElementById("s5-verify-num");
+
+      // Beat A: Chart built in reading order (frame -> v0.2 Baseline -> v0.3 Batched bar + tabular count -> annotation)
+      tl.fromTo(
+        "#s5-a-headline",
+        { opacity: 0, filter: "blur(6px)" },
+        { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" },
+        0.08
+      );
+      tl.fromTo(
+        "#s5-chart-plate",
+        { y: 20, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.35, ease: "expo.out" },
+        0.16
+      );
+      tl.fromTo(
+        "#s5-bar-prove",
+        { scaleX: 0 },
+        { scaleX: 1, duration: 0.55, ease: "power3.out" },
+        0.45
+      );
+      tl.fromTo(
+        "#s5-bar-verify",
+        { scaleX: 0 },
+        { scaleX: 1, duration: 1.30, ease: "expo.out" },
+        0.95
+      );
+      tl.fromTo(
+        verifyCounter,
+        { val: 419.1 },
+        {
+          val: 85.2,
+          duration: 1.30,
+          ease: "power3.out",
+          onUpdate: function () {
+            if (numEl) {
+              numEl.textContent = verifyCounter.val.toFixed(1) + " ms";
+            }
+          },
+        },
+        0.95
+      );
+      tl.fromTo(
+        "#s5-verify-callout",
+        { opacity: 0, x: 18 },
+        { opacity: 1, x: 0, duration: 0.32, ease: "power3.out" },
+        2.15
+      );
+
+      // t=2.65s: Tamper check cards appear; at t=3.65s (root 38.15s, synced with click SFX), TAMPER REJECTED stamps down!
+      tl.fromTo(
+        "#s5-audit-wrap",
+        { y: 24, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.38, ease: "expo.out" },
+        2.65
+      );
+      tl.fromTo(
+        "#s5-stamp-reject",
+        { scale: 1.22, opacity: 0 },
+        { scale: 1, opacity: 1, duration: 0.32, ease: "back.out(1.4)" },
+        3.65
+      );
+
+      // Smooth blur-swap on the same #F4F6F8 stage at t=5.42..5.66s -> Beat B sharpens in at 5.72..6.05s and holds dead still to 10.5s!
+      tl.fromTo(
+        "#s5-beat-a",
+        { opacity: 1, filter: "blur(0px)" },
+        { opacity: 0, filter: "blur(8px)", duration: 0.22, ease: "power2.in", immediateRender: false },
+        5.44
+      );
+      tl.fromTo(
+        "#s5-beat-b",
+        { opacity: 0, filter: "blur(8px)" },
+        { opacity: 1, filter: "blur(0px)", duration: 0.26, ease: "power4.out" },
+        5.72
+      );
+      tl.fromTo(
+        "#s5-answered-conduit",
+        { y: 18, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.38, ease: "expo.out" },
+        5.84
+      );
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["s5-payoff"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,397 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: var(--font-body, 'Inter', sans-serif);
+      color: #F2F6FA;
+    }
+    .s3-bg {
+      position: absolute;
+      inset: 0;
+      background-color: var(--color-ground-blueprint, #0F2942);
+      background-image:
+        linear-gradient(to right, rgba(125, 211, 252, 0.09) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(125, 211, 252, 0.09) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+    .s3-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #s3-headline {
+      position: absolute;
+      left: 120px;
+      top: 72px;
+      width: 1680px;
+      font-family: var(--font-display, 'Outfit', sans-serif);
+      font-weight: 800;
+      font-size: 60px;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      color: #F2F6FA;
+    }
+    .s3-w {
+      display: inline-block;
+      margin-right: 13px;
+    }
+    .s3-w-accent {
+      color: #FF6B4A;
+    }
+
+    /* Left Top: Pallas BabyBear Kernel Tile */
+    #s3-pallas-plate {
+      position: absolute;
+      left: 120px;
+      top: 204px;
+      width: 800px;
+      height: 360px;
+      background: #081829;
+      border: 3px solid #7DD3FC;
+      border-radius: 4px;
+      box-shadow: 8px 8px 0px rgba(4, 10, 18, 0.55);
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .s3-box-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 29px;
+      font-weight: 600;
+      color: #7DD3FC;
+    }
+    .s3-pallas-mid {
+      background: #133352;
+      border: 2px solid #476A8F;
+      border-radius: 4px;
+      padding: 18px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .s3-pallas-eq {
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 30px;
+      font-weight: 600;
+      color: #FFFFFF;
+    }
+    .s3-pallas-tag {
+      background: #0F2942;
+      border: 2px solid #7DD3FC;
+      padding: 8px 14px;
+      border-radius: 3px;
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 28px;
+      font-weight: 600;
+      color: #7DD3FC;
+    }
+    .s3-backends {
+      display: flex;
+      justify-content: space-between;
+      font-size: 28px;
+      font-weight: 700;
+      color: #B6C6D9;
+    }
+
+    /* Left Bottom: Thaler O(log K) MatMul Sumcheck */
+    #s3-sumcheck-plate {
+      position: absolute;
+      left: 120px;
+      top: 594px;
+      width: 800px;
+      height: 370px;
+      background: #133352;
+      border: 3px solid #F2F6FA;
+      border-radius: 4px;
+      box-shadow: 8px 8px 0px rgba(4, 10, 18, 0.5);
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .s3-sc-title {
+      font-weight: 800;
+      font-size: 32px;
+      color: #F2F6FA;
+      display: flex;
+      justify-content: space-between;
+    }
+    .s3-sc-rounds {
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      color: #7DD3FC;
+      font-size: 29px;
+    }
+    .s3-sc-formula {
+      background: #081829;
+      border: 2px solid #7DD3FC;
+      border-radius: 3px;
+      padding: 16px 20px;
+      font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+      font-size: 29px;
+      font-weight: 600;
+      color: #FFFFFF;
+      text-align: center;
+    }
+    .s3-sc-foot {
+      font-size: 28px;
+      font-weight: 600;
+      color: #E2E8F0;
+    }
+
+    /* Right: True GKR Wire Commitment Elimination (70 -> 40, -42.9%) */
+    #s3-gkr-plate {
+      position: absolute;
+      left: 960px;
+      top: 204px;
+      width: 840px;
+      height: 760px;
+      background: #081829;
+      border: 3px solid #F2F6FA;
+      border-radius: 4px;
+      box-shadow: 8px 8px 0px rgba(4, 10, 18, 0.55);
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .s3-gkr-hdr {
+      font-family: var(--font-display, 'Outfit', sans-serif);
+      font-weight: 800;
+      font-size: 36px;
+      color: #F2F6FA;
+    }
+    #s3-committed-bus {
+      background: #102C47;
+      border: 3px solid #7DD3FC;
+      border-radius: 4px;
+      padding: 22px 24px;
+    }
+    .s3-bus-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 14px;
+    }
+    .s3-bus-num {
+      font-family: var(--font-display, 'Outfit', sans-serif);
+      font-weight: 800;
+      font-size: 52px;
+      font-variant-numeric: tabular-nums;
+      color: #7DD3FC;
+    }
+    .s3-bus-lbl {
+      font-size: 29px;
+      font-weight: 700;
+      color: #F2F6FA;
+    }
+    .s3-wire-bars {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 8px;
+    }
+    .s3-wire-seg {
+      height: 20px;
+      background: #7DD3FC;
+      border-radius: 2px;
+    }
+
+    #s3-virtual-bus {
+      background: #2A161B;
+      border: 3px solid #E03E1A;
+      border-radius: 4px;
+      padding: 20px 24px;
+    }
+    .s3-vbus-num {
+      font-family: var(--font-display, 'Outfit', sans-serif);
+      font-weight: 800;
+      font-size: 48px;
+      font-variant-numeric: tabular-nums;
+      color: #FF6B4A;
+    }
+    .s3-wire-seg-drop {
+      height: 18px;
+      background: #E03E1A;
+      border-radius: 2px;
+    }
+
+    #s3-cut-stamp {
+      background: #C92A12;
+      color: #FFFFFF;
+      border: 2px solid #FFFFFF;
+      border-radius: 4px;
+      padding: 16px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-display, 'Outfit', sans-serif);
+      font-weight: 800;
+      font-size: 33px;
+    }
+    .s3-zero-sc {
+      font-size: 28px;
+      font-weight: 600;
+      color: #B6C6D9;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s3-pallas-gkr" data-width="1920" data-height="1080">
+    <div id="s3-bg-clip" class="clip s3-layer" data-start="0" data-duration="9.5" data-track-index="1">
+      <div class="s3-bg"></div>
+    </div>
+
+    <div id="s3-pallas-clip" class="clip s3-layer" data-start="0" data-duration="9.5" data-track-index="2" data-beat="proof-pallas-gkr">
+      <div id="s3-left-wrap" class="s3-layer">
+        <h1 id="s3-headline">
+          <span id="s3-hw1" class="s3-w">Pallas</span>
+          <span id="s3-hw2" class="s3-w">kernels</span>
+          <span id="s3-hw3" class="s3-w">+</span>
+          <span id="s3-hw4" class="s3-w">GKR</span>
+          <span id="s3-hw5" class="s3-w">cut</span>
+          <span id="s3-hw6" class="s3-w s3-w-accent">42.9%</span>
+          <span id="s3-hw7" class="s3-w">of</span>
+          <span id="s3-hw8" class="s3-w">wire</span>
+          <span id="s3-hw9" class="s3-w">commitments</span>
+        </h1>
+
+        <div id="s3-pallas-plate">
+          <div class="s3-box-hdr">
+            <span>jax.experimental.pallas</span>
+            <span>Q · K^T [4×4]</span>
+          </div>
+          <div class="s3-pallas-mid">
+            <div class="s3-pallas-eq">p = 2,013,265,921 (BabyBear)</div>
+            <div class="s3-pallas-tag" style="white-space:nowrap">F_{p^4} · 123.6b</div>
+          </div>
+          <div class="s3-backends">
+            <span>CPU interpret</span>
+            <span>·</span>
+            <span>GPU Triton</span>
+            <span>·</span>
+            <span>TPU Mosaic</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="s3-sc-clip" class="clip s3-layer" data-start="2.2" data-duration="7.3" data-track-index="3">
+      <div id="s3-sumcheck-plate">
+        <div class="s3-sc-title">
+          <span>Thaler MatMul Sumcheck</span>
+          <span class="s3-sc-rounds">O(log K) rounds</span>
+        </div>
+        <div class="s3-sc-formula">C̃(r_i, r_j) = Σ_k Ã(r_i, k) · B̃(k, r_j)</div>
+        <div class="s3-sc-foot">245 F_{p^4} Sumcheck rounds across all 54 Transformer gates</div>
+      </div>
+    </div>
+
+    <div id="s3-gkr-clip" class="clip s3-layer" data-start="3.9" data-duration="5.6" data-track-index="4">
+      <div id="s3-gkr-plate">
+        <div class="s3-gkr-hdr">True GKR Claim Propagation (70 → 40 wires)</div>
+
+        <div id="s3-committed-bus">
+          <div class="s3-bus-top">
+            <span class="s3-bus-num">40 KEPT</span>
+            <span class="s3-bus-lbl">Inputs &amp; non-linear lookup wires</span>
+          </div>
+          <div class="s3-wire-bars">
+            <div class="s3-wire-seg"></div><div class="s3-wire-seg"></div><div class="s3-wire-seg"></div><div class="s3-wire-seg"></div><div class="s3-wire-seg"></div>
+            <div class="s3-wire-seg"></div><div class="s3-wire-seg"></div><div class="s3-wire-seg"></div><div class="s3-wire-seg"></div><div class="s3-wire-seg"></div>
+          </div>
+        </div>
+
+        <div id="s3-virtual-bus">
+          <div class="s3-bus-top">
+            <span class="s3-vbus-num">30 DROPPED</span>
+            <span class="s3-bus-lbl">matmul_raw · add · transpose</span>
+          </div>
+          <div class="s3-wire-bars">
+            <div class="s3-wire-seg-drop"></div><div class="s3-wire-seg-drop"></div><div class="s3-wire-seg-drop"></div><div class="s3-wire-seg-drop"></div><div class="s3-wire-seg-drop"></div>
+            <div class="s3-wire-seg-drop"></div><div class="s3-wire-seg-drop"></div><div class="s3-wire-seg-drop"></div><div class="s3-wire-seg-drop"></div><div class="s3-wire-seg-drop"></div>
+          </div>
+        </div>
+
+        <div id="s3-cut-stamp">
+          <span>−42.9% PCS COMMITMENTS</span>
+          <span>O(1) transpose &amp; sum</span>
+        </div>
+        <div class="s3-zero-sc">Zero-Sumcheck transpose, reduce_sum, slice_cols &amp; concat_cols</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      // Per-word ink brighten (no translate — arrives dead still in place)
+      const words = ["#s3-hw1", "#s3-hw2", "#s3-hw3", "#s3-hw4", "#s3-hw5", "#s3-hw6", "#s3-hw7", "#s3-hw8", "#s3-hw9"];
+      words.forEach((sel, idx) => {
+        tl.fromTo(
+          sel,
+          { opacity: 0.18 },
+          { opacity: 1, duration: 0.16, ease: "power2.out" },
+          0.08 + idx * 0.06
+        );
+      });
+
+      // Pallas plate settles from Scene 2's carried Q·K^T gate
+      tl.fromTo(
+        "#s3-pallas-plate",
+        { scale: 0.92, x: 110, opacity: 0 },
+        { scale: 1, x: 0, opacity: 1, duration: 0.48, ease: "expo.out" },
+        0.04
+      );
+
+      // t=2.20s: Thaler MatMul Sumcheck folds in
+      tl.fromTo(
+        "#s3-sumcheck-plate",
+        { y: 28, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.44, ease: "expo.out" },
+        2.20
+      );
+
+      // t=3.90s: GKR wire propagation panel appears; at t=5.75s (root 21.25s, synced with pop SFX), 30 transient wires detach!
+      tl.fromTo(
+        "#s3-gkr-plate",
+        { x: 36, opacity: 0 },
+        { x: 0, opacity: 1, duration: 0.45, ease: "expo.out" },
+        3.90
+      );
+      tl.fromTo(
+        "#s3-cut-stamp",
+        { scale: 1.16, opacity: 0 },
+        { scale: 1, opacity: 1, duration: 0.34, ease: "back.out(1.35)" },
+        5.75
+      );
+      tl.fromTo(
+        "#s3-virtual-bus",
+        { y: 0, opacity: 1 },
+        { y: 10, opacity: 0.42, duration: 0.38, ease: "power3.out" },
+        5.75
+      );
+
+      // t=8.62s..9.46s: Causal 'Morph' — fade left plates out first, then widen 40 kept wires into Scene 4
+      tl.fromTo(
+        "#s3-left-wrap, #s3-sumcheck-plate",
+        { opacity: 1, filter: "blur(0px)" },
+        { opacity: 0, filter: "blur(10px)", duration: 0.24, ease: "power2.in", immediateRender: false },
+        8.62
+      );
+      tl.fromTo(
+        "#s3-gkr-plate",
+        { x: 0, scaleX: 1, opacity: 1 },
+        { x: -420, scaleX: 1.18, opacity: 0.2, duration: 0.56, ease: "power3.inOut", immediateRender: false },
+        8.88
+      );
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["s3-pallas-gkr"] = tl;
+    })();
+  </script>
+</template>
