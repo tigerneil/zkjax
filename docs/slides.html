@@ -3,18 +3,89 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>zkjax: JAX Pallas Zero-Knowledge Proof Framework for Transparent AI</title>
+  <meta name="color-scheme" content="light dark" />
+  <title>Slide 1 of 12 — zkjax v0.3 Overview | zkjax</title>
   <style>
     :root {
-      --bg-primary: #0b0f19;
-      --bg-card: #131b2e;
-      --bg-code: #080c14;
-      --accent: #38bdf8;
-      --accent-secondary: #818cf8;
-      --text-main: #f1f5f9;
-      --text-muted: #94a3b8;
-      --border: #1e293b;
-      --success: #34d399;
+      /* Raw light/dark palette tokens */
+      --bg-page-light: #f4f6f8;
+      --bg-page-dark: #09131f;
+      --surface-card-light: #ffffff;
+      --surface-card-dark: #102136;
+      --surface-elev-light: #e7edf4;
+      --surface-elev-dark: #162c46;
+      --ink-strong-light: #101820;
+      --ink-strong-dark: #f2f6fa;
+      --ink-muted-light: #3b4b5e;
+      --ink-muted-dark: #b6c6d9;
+      --border-light: #cbd5e1;
+      --border-dark: #284666;
+      --accent-cobalt-light: #1d4ed8;
+      --accent-cobalt-dark: #7dd3fc;
+      --accent-vermilion-light: #b9250e;
+      --accent-vermilion-dark: #ff7b5c;
+      --accent-success-light: #0f6b4a;
+      --accent-success-dark: #4ade80;
+      --focus-ring-light: #b9250e;
+      --focus-ring-dark: #fbbf24;
+      --scroll-track-light: #e2e8f0;
+      --scroll-track-dark: #0d1b2d;
+      --scroll-thumb-light: #5c6f84;
+      --scroll-thumb-dark: #6482a3;
+
+      /* Pre-light-dark fallbacks */
+      --bg-page: var(--bg-page-light);
+      --surface-card: var(--surface-card-light);
+      --surface-elev: var(--surface-elev-light);
+      --ink-strong: var(--ink-strong-light);
+      --ink-muted: var(--ink-muted-light);
+      --border: var(--border-light);
+      --accent-cobalt: var(--accent-cobalt-light);
+      --accent-vermilion: var(--accent-vermilion-light);
+      --accent-success: var(--accent-success-light);
+      --focus-ring: var(--focus-ring-light);
+      --scroll-track: var(--scroll-track-light);
+      --scroll-thumb: var(--scroll-thumb-light);
+
+      @media (prefers-color-scheme: dark) {
+        --bg-page: var(--bg-page-dark);
+        --surface-card: var(--surface-card-dark);
+        --surface-elev: var(--surface-elev-dark);
+        --ink-strong: var(--ink-strong-dark);
+        --ink-muted: var(--ink-muted-dark);
+        --border: var(--border-dark);
+        --accent-cobalt: var(--accent-cobalt-dark);
+        --accent-vermilion: var(--accent-vermilion-dark);
+        --accent-success: var(--accent-success-dark);
+        --focus-ring: var(--focus-ring-dark);
+        --scroll-track: var(--scroll-track-dark);
+        --scroll-thumb: var(--scroll-thumb-dark);
+      }
+
+      @supports (color: light-dark(white, black)) {
+        --bg-page: light-dark(var(--bg-page-light), var(--bg-page-dark));
+        --surface-card: light-dark(var(--surface-card-light), var(--surface-card-dark));
+        --surface-elev: light-dark(var(--surface-elev-light), var(--surface-elev-dark));
+        --ink-strong: light-dark(var(--ink-strong-light), var(--ink-strong-dark));
+        --ink-muted: light-dark(var(--ink-muted-light), var(--ink-muted-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --accent-cobalt: light-dark(var(--accent-cobalt-light), var(--accent-cobalt-dark));
+        --accent-vermilion: light-dark(var(--accent-vermilion-light), var(--accent-vermilion-dark));
+        --accent-success: light-dark(var(--accent-success-light), var(--accent-success-dark));
+        --focus-ring: light-dark(var(--focus-ring-light), var(--focus-ring-dark));
+        --scroll-track: light-dark(var(--scroll-track-light), var(--scroll-track-dark));
+        --scroll-thumb: light-dark(var(--scroll-thumb-light), var(--scroll-thumb-dark));
+      }
+
+      color-scheme: light dark;
+      accent-color: var(--accent-cobalt);
+      scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+    }
+
+    @supports not (scrollbar-color: auto) {
+      ::-webkit-scrollbar { width: 10px; height: 10px; }
+      ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); }
+      ::-webkit-scrollbar-track { background: var(--scroll-track); }
     }
 
     * {
@@ -24,31 +95,62 @@
     }
 
     body {
-      background-color: var(--bg-primary);
-      color: var(--text-main);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      min-height: 100vh;
+      background-color: var(--bg-page);
+      color: var(--ink-strong);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      min-block-size: 100dvh;
       display: flex;
       flex-direction: column;
-      overflow-x: hidden;
+      line-height: 1.5;
     }
 
-    /* Directional View Transitions (modern-web-guidance: directional-navigation-transitions) */
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .skip-link:focus {
+      position: fixed;
+      top: 0.75rem;
+      left: 0.75rem;
+      z-index: 100;
+      background: var(--surface-card);
+      color: var(--ink-strong);
+      padding: 0.6rem 1rem;
+      border: 2px solid var(--focus-ring);
+      border-radius: 6px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    :where(a:any-link, button, [tabindex]):focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 3px;
+    }
+
+    /* Directional View Transitions (transform-only) */
     @keyframes slide-to-left {
-      to { transform: translateX(-100%); }
+      to { transform: translateX(-100%); opacity: 0.2; }
     }
     @keyframes slide-from-right {
-      from { transform: translateX(100%); }
+      from { transform: translateX(100%); opacity: 0.2; }
     }
     @keyframes slide-to-right {
-      to { transform: translateX(100%); }
+      to { transform: translateX(100%); opacity: 0.2; }
     }
     @keyframes slide-from-left {
-      from { transform: translateX(-100%); }
+      from { transform: translateX(-100%); opacity: 0.2; }
     }
 
     ::view-transition-group(root) {
-      animation: 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
     html:active-view-transition-type(forward)::view-transition-old(root) {
@@ -72,24 +174,33 @@
 
     header {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      padding: 1rem 2.5rem;
+      gap: 0.75rem;
+      padding: 0.9rem 2rem;
       border-bottom: 1px solid var(--border);
-      background: rgba(19, 27, 46, 0.75);
-      backdrop-filter: blur(8px);
+      background: var(--surface-card);
     }
 
     .brand {
-      font-weight: 700;
-      font-size: 1.1rem;
-      color: var(--accent);
-      letter-spacing: 0.03em;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--accent-cobalt);
+      letter-spacing: 0.02em;
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
     }
 
     .progress-text {
-      color: var(--text-muted);
+      color: var(--ink-muted);
       font-size: 0.95rem;
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
     }
 
@@ -98,15 +209,15 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 2.5rem 4rem;
-      max-width: 1280px;
-      width: 100%;
-      margin: 0 auto;
+      padding: 2rem clamp(1.25rem, 4vw, 3.5rem);
+      max-inline-size: 1280px;
+      inline-size: 100%;
+      margin-inline: auto;
     }
 
     .slide {
       display: none;
-      width: 100%;
+      inline-size: 100%;
     }
 
     .slide.active {
@@ -115,429 +226,801 @@
 
     .tag {
       display: inline-block;
-      padding: 0.3rem 0.85rem;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.14);
-      color: var(--accent);
+      padding: 0.28rem 0.8rem;
+      border-radius: 6px;
+      background: var(--surface-elev);
+      color: var(--accent-cobalt);
       font-size: 0.85rem;
-      font-weight: 600;
-      margin-bottom: 1.25rem;
-      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-weight: 700;
+      margin-bottom: 1rem;
+      border: 1px solid var(--border);
     }
 
-    h1 {
-      font-size: 3.1rem;
-      line-height: 1.15;
-      margin-bottom: 1.25rem;
-      background: linear-gradient(135deg, #ffffff 0%, #38bdf8 55%, #818cf8 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+    .hero-title,
+    .slide-title {
+      font-size: clamp(1.85rem, 3.2vw, 2.75rem);
+      line-height: 1.14;
+      margin-bottom: 1rem;
+      color: var(--ink-strong);
+      font-weight: 800;
+      letter-spacing: -0.02em;
     }
 
-    h2 {
-      font-size: 2.25rem;
-      margin-bottom: 1.25rem;
-      color: #ffffff;
+    .accent {
+      color: var(--accent-vermilion);
     }
 
     p.lead {
-      font-size: 1.35rem;
-      line-height: 1.6;
-      color: var(--text-muted);
-      margin-bottom: 2rem;
+      font-size: clamp(1.05rem, 1.5vw, 1.25rem);
+      line-height: 1.55;
+      color: var(--ink-muted);
+      margin-bottom: 1.5rem;
+      max-inline-size: 72ch;
     }
 
     .grid-2 {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 1.5rem;
-      margin-top: 1.5rem;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+      margin-top: 1.25rem;
     }
 
     .grid-3 {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 1.25rem;
-      margin-top: 1.5rem;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1.1rem;
+      margin-top: 1.25rem;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-top: 1.25rem;
     }
 
     .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.5rem;
+      background: var(--surface-card);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem 1.35rem;
     }
 
     .card h3 {
-      color: var(--accent);
-      font-size: 1.2rem;
-      margin-bottom: 0.65rem;
+      color: var(--accent-cobalt);
+      font-size: 1.12rem;
+      margin-bottom: 0.55rem;
+      font-weight: 700;
     }
 
     .card p, .card li {
-      color: var(--text-muted);
+      color: var(--ink-muted);
       line-height: 1.55;
-      font-size: 1.02rem;
+      font-size: 0.98rem;
     }
 
-    ul {
+    ul, ol {
       padding-left: 1.25rem;
     }
 
     li + li {
-      margin-top: 0.5rem;
+      margin-top: 0.45rem;
     }
 
-    pre {
-      background: var(--bg-code);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1.25rem 1.5rem;
-      overflow-x: auto;
-      font-family: "JetBrains Mono", "Fira Code", Menlo, monospace;
-      font-size: 0.95rem;
-      line-height: 1.5;
+    /* Forced-dark crisp code block per light-dark guidance */
+    pre, code.block-code {
+      color-scheme: dark;
+      accent-color: #7dd3fc;
+      background: #081321;
       color: #e2e8f0;
-      margin-top: 1rem;
+      border: 1.5px solid #284666;
+      border-radius: 8px;
+      padding: 1.15rem 1.35rem;
+      overflow-x: auto;
+      font-family: "IBM Plex Mono", "JetBrains Mono", Menlo, monospace;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      margin-top: 0.75rem;
+    }
+
+    code {
+      font-family: "IBM Plex Mono", "JetBrains Mono", Menlo, monospace;
+      font-size: 0.9em;
     }
 
     .formula {
-      background: rgba(129, 140, 248, 0.1);
-      border-left: 4px solid var(--accent-secondary);
-      padding: 1rem 1.5rem;
-      border-radius: 0 8px 8px 0;
-      font-family: "JetBrains Mono", monospace;
-      font-size: 1.1rem;
-      color: #e0e7ff;
-      margin: 1.25rem 0;
+      background: var(--surface-elev);
+      border-left: 4px solid var(--accent-cobalt);
+      padding: 0.9rem 1.2rem;
+      border-radius: 0 6px 6px 0;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 1rem;
+      color: var(--ink-strong);
+      margin: 1rem 0;
+      overflow-x: auto;
     }
 
-    table {
+    .diagram-frame {
+      background: var(--surface-card);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      margin-top: 1rem;
+      overflow-x: auto;
+    }
+
+    .diagram-frame svg {
+      display: block;
       width: 100%;
-      border-collapse: collapse;
+      max-width: 1120px;
+      height: auto;
+      margin: 0 auto;
+    }
+
+    .stat-number {
+      font-size: 2.15rem;
+      font-weight: 800;
+      color: var(--accent-vermilion);
+      margin-bottom: 0.25rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-compare {
+      display: grid;
+      gap: 0.85rem;
       margin-top: 1.25rem;
-      background: var(--bg-card);
-      border-radius: 10px;
+      background: var(--surface-card);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 1.15rem 1.35rem;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 220px 1fr auto;
+      align-items: center;
+      gap: 0.9rem;
+    }
+
+    .bar-label {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .bar-track {
+      background: var(--surface-elev);
+      height: 22px;
+      border-radius: 4px;
       overflow: hidden;
       border: 1px solid var(--border);
     }
 
-    th, td {
+    .bar-fill-old {
+      height: 100%;
+      width: 100%;
+      background: var(--scroll-thumb);
+    }
+
+    .bar-fill-new {
+      height: 100%;
+      width: 20.3%;
+      background: var(--accent-vermilion);
+    }
+
+    .bar-val {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.92rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Responsive Accessible Table (modern-web-guidance: responsive-table) */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(470px, 65dvh);
+      container-type: inline-size;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-card);
+      margin-top: 1rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.93rem;
+    }
+
+    caption {
       text-align: left;
-      padding: 0.9rem 1.2rem;
+      font-weight: 700;
+      padding: 0.75rem 1rem;
+      background: var(--surface-elev);
+      color: var(--ink-strong);
       border-bottom: 1px solid var(--border);
     }
 
-    th {
-      background: rgba(56, 189, 248, 0.1);
-      color: var(--accent);
-      font-weight: 600;
+    th, td {
+      text-align: left;
+      padding: 0.72rem 0.95rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+    }
+
+    thead th {
+      background: var(--surface-elev);
+      color: var(--ink-strong);
+      font-weight: 700;
+      border-bottom: 2px solid var(--border);
+    }
+
+    tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: var(--surface-card);
+      color: var(--ink-strong);
+      font-weight: 700;
+      border-right: 1px solid var(--border);
     }
 
     td {
-      color: var(--text-main);
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
     }
 
-    .stat-number {
-      font-size: 2.4rem;
-      font-weight: 800;
-      color: var(--success);
-      margin-bottom: 0.35rem;
+    @container (width < 640px) {
+      table, thead, tbody, tr, th, td {
+        display: block;
+      }
+
+      thead {
+        display: none;
+      }
+
+      tr {
+        margin-block-end: 1rem;
+        border-bottom: 2px solid var(--border);
+      }
+
+      tbody th {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 2;
+        background: var(--surface-elev);
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .table-kernels td:nth-of-type(1)::before { content: "Kernels: "; font-weight: 700; color: var(--ink-strong); }
+      .table-kernels td:nth-of-type(2)::before { content: "Optimization: "; font-weight: 700; color: var(--ink-strong); }
+
+      .table-bench td:nth-of-type(1)::before { content: "Gates / Saved: "; font-weight: 700; color: var(--ink-strong); }
+      .table-bench td:nth-of-type(2)::before { content: "PCS Opens: "; font-weight: 700; color: var(--ink-strong); }
+      .table-bench td:nth-of-type(3)::before { content: "Proof Size: "; font-weight: 700; color: var(--ink-strong); }
+      .table-bench td:nth-of-type(4)::before { content: "Warm Prove: "; font-weight: 700; color: var(--ink-strong); }
+      .table-bench td:nth-of-type(5)::before { content: "Warm Verify: "; font-weight: 700; color: var(--ink-strong); }
+      .table-bench td:nth-of-type(6)::before { content: "MAE: "; font-weight: 700; color: var(--ink-strong); }
+      .table-bench td:nth-of-type(7)::before { content: "Soundness: "; font-weight: 700; color: var(--ink-strong); }
     }
 
     footer {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      padding: 1rem 2.5rem;
+      gap: 0.75rem;
+      padding: 0.85rem 2rem;
       border-top: 1px solid var(--border);
-      background: rgba(19, 27, 46, 0.75);
+      background: var(--surface-card);
     }
 
     .controls {
       display: flex;
-      gap: 0.75rem;
+      gap: 0.65rem;
+      align-items: center;
     }
 
     button {
-      background: var(--bg-card);
-      color: var(--text-main);
-      border: 1px solid var(--border);
-      padding: 0.55rem 1.2rem;
-      border-radius: 8px;
+      background: var(--surface-card);
+      color: var(--ink-strong);
+      border: 1.5px solid var(--border);
+      padding: 0.5rem 1.1rem;
+      min-block-size: 44px;
+      min-inline-size: 44px;
+      border-radius: 6px;
       font-size: 0.95rem;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
-      transition: transform 0.15s ease, opacity 0.15s ease;
     }
 
-    button:hover:not(:disabled) {
-      border-color: var(--accent);
-      color: var(--accent);
+    button:hover:not([aria-disabled="true"]) {
+      border-color: var(--accent-cobalt);
+      color: var(--accent-cobalt);
     }
 
-    button:disabled {
-      opacity: 0.4;
+    button[aria-disabled="true"] {
+      opacity: 0.45;
       cursor: not-allowed;
     }
   </style>
 </head>
 <body>
+  <a href="#main-deck" class="skip-link visually-hidden">Skip to slides</a>
+
   <header>
-    <div class="brand">zkjax // Transparent AI on JAX + Pallas</div>
-    <div class="progress-text" id="slide-counter">Slide 1 / 9</div>
+    <div class="brand">zkjax v0.3 // Hardware-Native Transparent AI</div>
+    <div class="header-meta">
+      <div class="progress-text" id="slide-counter">Slide 1 / 12</div>
+    </div>
   </header>
 
-  <main>
+  <div id="slide-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <main id="main-deck" tabindex="-1">
     <!-- Slide 1 -->
-    <section class="slide active">
-      <span class="tag">Zero-Knowledge Machine Learning (zkML)</span>
-      <h1>zkjax: JAX Pallas Zero-Knowledge Proof Framework for Transparent AI</h1>
+    <section class="slide active" data-title="zkjax v0.3 Overview">
+      <span class="tag">Zero-Knowledge Machine Learning (zkML) · v0.3.0</span>
+      <h1 class="hero-title">zkjax v0.3: Hardware-Native <span class="accent">F<sub>p<sup>4</sup></sub></span> Proofs for Transparent AI</h1>
       <p class="lead">
-        Compile standard JAX neural networks into layered GKR + Sumcheck + LogUp + BaseFold/FRI proofs accelerated by Pallas hardware kernels.
+        Compile pure JAX neural networks—from MLPs to Transformer and causal SwiGLU Llama decoder blocks—into verifiable GKR, sparse LogUp, and 1-pass batched BaseFold proofs accelerated by JAX Pallas.
       </p>
-      <div class="grid-3">
+      <div class="grid-4">
         <div class="card">
-          <h3>Automatic jaxpr Compiler</h3>
-          <p>Traces standard JAX functions (<code>jnp.matmul</code>, <code>jax.nn.relu</code>, <code>zkjax.nn.gelu</code>) into verifiable arithmetic &amp; lookup circuits.</p>
+          <h3>End-to-End F<sub>p<sup>4</sup></sub></h3>
+          <p>All Sumcheck, LogUp, and BaseFold folding runs in 123.6-bit quartic extension fields (<strong>107.0b</strong> soundness).</p>
         </div>
         <div class="card">
-          <h3>Pallas Kernel Backend</h3>
-          <p>Custom <code>pl.pallas_call</code> kernels for finite-field MatMul, Radix-2 NTT, Sumcheck folding, and Poseidon2 Merkle trees.</p>
+          <h3>Batched BaseFold PCS</h3>
+          <p>1-pass interleaved Möbius–FRI with column-packed Poseidon2 trees cuts Transformer openings <strong>190 &rarr; 3</strong>.</p>
         </div>
         <div class="card">
-          <h3>Transparent AI Receipts</h3>
-          <p>Prove inference against a public <code>ModelCommitment</code> without revealing proprietary weights or private user inputs.</p>
+          <h3>2Q Blinding + Wire Codec</h3>
+          <p>Vanishing-subspace 2Q masking, 124-bit leaf salts, and compact <code>ZKJR v0.3</code> binary receipts.</p>
+        </div>
+        <div class="card">
+          <h3>Llama Decoder Ready</h3>
+          <p>Zero-Sumcheck <code>slice_cols</code> &amp; <code>concat_cols</code> verify a 78-gate Llama block in <strong>111.2 ms</strong>.</p>
         </div>
       </div>
     </section>
 
     <!-- Slide 2 -->
-    <section class="slide">
-      <span class="tag">Motivation</span>
-      <h2>The Transparent AI Dilemma</h2>
-      <p class="lead">How can users and regulators verify AI predictions without compromising model IP or sensitive user data?</p>
+    <section class="slide" data-title="Transparent AI Trust Gap">
+      <span class="tag">Motivation &amp; Privacy</span>
+      <h2 class="slide-title">The Transparent AI Trust Gap</h2>
+      <p class="lead">Did <em>these exact committed weights</em> compute <em>this prediction</em>—without exposing proprietary parameters or private user prompts?</p>
       <div class="grid-2">
         <div class="card">
-          <h3>1. Unverifiable Black-Box APIs</h3>
+          <h3>Opaque Black-Box Inference</h3>
           <ul>
-            <li>Cloud inference endpoints can silently downgrade models, quantize aggressively, or alter outputs.</li>
-            <li>Auditors need cryptographic proof that output <code>y</code> was produced by committed model <code>Commit(&theta;)</code> on input <code>x</code>.</li>
+            <li>API endpoints can substitute cheaper models or drift logits without client detection.</li>
+            <li>Conventional zkML flattens <code>(M &times; K) &times; (K &times; N)</code> MatMul into <code>O(MKN)</code> R1CS scalar constraints and exports out of JAX.</li>
+            <li><code>zkjax</code> compiles directly via <code>jax.make_jaxpr</code> inside one portable JAX/Pallas runtime.</li>
           </ul>
         </div>
         <div class="card">
-          <h3>2. Why Native JAX + Pallas?</h3>
+          <h3>Two Built-In Confidentiality Regimes</h3>
           <ul>
-            <li>Existing zkML tools export PyTorch/JAX to ONNX and call external C++/Rust provers.</li>
-            <li><strong>zkjax</strong> keeps model definition, tracing, witness generation, and Pallas kernel proving inside a single unified JAX runtime.</li>
+            <li><strong><code>privacy="weights_only"</code></strong>: Model weights stay secret behind <code>model_root</code>; inputs/outputs remain public.</li>
+            <li><strong><code>privacy="full_zk"</code></strong> *(default in v0.3 demos)*: Both weights and sensitive inputs are 2Q-blinded and 124-bit leaf-salted.</li>
+            <li><strong>Tamper Evidence</strong>: Weight, input, or output perturbations fail deterministically during verification.</li>
           </ul>
         </div>
       </div>
     </section>
 
     <!-- Slide 3 -->
-    <section class="slide">
+    <section class="slide" data-title="Architecture Pipeline">
       <span class="tag">System Architecture</span>
-      <h2>End-to-End Compilation &amp; Proof Pipeline</h2>
-      <div class="grid-2">
-        <div class="card">
-          <h3>1. Trace &amp; Quantize (<code>zkjax.tracer</code>)</h3>
-          <ul>
-            <li><code>jax.make_jaxpr</code> captures the exact DAG of linear, elementwise, and non-linear ops.</li>
-            <li><code>QuantConfig</code> quantizes floats into signed fixed-point field elements (scale <code>S = 2^6 = 64</code>).</li>
-            <li>Automatically inserts verified <code>rescale</code> gates after every <code>matmul</code> and <code>mul</code>.</li>
-          </ul>
-        </div>
-        <div class="card">
-          <h3>2. Prove &amp; Verify (<code>zkjax.proofs</code>)</h3>
-          <ul>
-            <li><strong>Weights &amp; Wires</strong>: Committed via BaseFold + FRI over Poseidon2 Merkle trees.</li>
-            <li><strong>MatMul &amp; Hadamard</strong>: Proven via Thaler's GKR Sumcheck in <code>O(log K)</code> rounds.</li>
-            <li><strong>Activations</strong>: Proven via LogUp Logarithmic Derivative lookup arguments.</li>
-          </ul>
-        </div>
+      <h2 class="slide-title">End-to-End <code>zkjax</code> v0.3 Compilation &amp; Proof Flow</h2>
+      <p class="lead">From a single Python decorator to a binary <code>ZKReceipt</code> verified in 25–112 ms.</p>
+      <div class="diagram-frame">
+        <svg role="img" viewBox="0 0 1080 220" xmlns="http://www.w3.org/2000/svg">
+          <title>zkjax v0.3 pipeline: @zkjax.verifiable traces JAX functions with jax.make_jaxpr, executes Pallas F_p and F_{p^4} kernels, runs 4-phase batched GKR and sparse LogUp, opens 1-pass interleaved BaseFold, and verifies compact ZKReceipts.</title>
+          <rect x="10" y="45" width="160" height="120" rx="8" fill="#102136" stroke="#7dd3fc" stroke-width="2" />
+          <text x="90" y="92" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="16" font-weight="700">1. JAX Model</text>
+          <text x="90" y="120" text-anchor="middle" fill="#b6c6d9" font-family="monospace" font-size="13">@zkjax.verifiable</text>
+          <text x="90" y="142" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="12">llama_block / mlp</text>
+
+          <line x1="170" y1="105" x2="215" y2="105" stroke="#7dd3fc" stroke-width="3" />
+          <polygon points="215,98 228,105 215,112" fill="#7dd3fc" />
+
+          <rect x="228" y="45" width="175" height="120" rx="8" fill="#102136" stroke="#7dd3fc" stroke-width="2" />
+          <text x="315" y="92" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="16" font-weight="700">2. jaxpr Compiler</text>
+          <text x="315" y="120" text-anchor="middle" fill="#b6c6d9" font-family="monospace" font-size="13">Q7.12 + Rescale</text>
+          <text x="315" y="142" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="12">42.9%–47.9% virtual</text>
+
+          <line x1="403" y1="105" x2="448" y2="105" stroke="#7dd3fc" stroke-width="3" />
+          <polygon points="448,98 461,105 448,112" fill="#7dd3fc" />
+
+          <rect x="461" y="45" width="185" height="120" rx="8" fill="#102136" stroke="#7dd3fc" stroke-width="2" />
+          <text x="553" y="92" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="16" font-weight="700">3. Pallas F_p4 Engine</text>
+          <text x="553" y="120" text-anchor="middle" fill="#b6c6d9" font-family="monospace" font-size="13">MatMul · NTT · Möbius</text>
+          <text x="553" y="142" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="12">4-Phase Batched GKR</text>
+
+          <line x1="646" y1="105" x2="691" y2="105" stroke="#7dd3fc" stroke-width="3" />
+          <polygon points="691,98 704,105 691,112" fill="#7dd3fc" />
+
+          <rect x="704" y="45" width="180" height="120" rx="8" fill="#102136" stroke="#7dd3fc" stroke-width="2" />
+          <text x="794" y="92" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="16" font-weight="700">4. Batched BaseFold</text>
+          <text x="794" y="120" text-anchor="middle" fill="#b6c6d9" font-family="monospace" font-size="13">1-Pass Interleaved</text>
+          <text x="794" y="142" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="12">2Q Blind + 124b Salt</text>
+
+          <line x1="884" y1="105" x2="922" y2="105" stroke="#ff7b5c" stroke-width="3" />
+          <polygon points="922,98 935,105 922,112" fill="#ff7b5c" />
+
+          <rect x="935" y="45" width="135" height="120" rx="8" fill="#b9250e" stroke="#ffffff" stroke-width="2" />
+          <text x="1002" y="92" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="16" font-weight="700">ZKReceipt</text>
+          <text x="1002" y="120" text-anchor="middle" fill="#ffffff" font-family="monospace" font-size="13">76.9–98.6 KB</text>
+          <text x="1002" y="142" text-anchor="middle" fill="#ffffff" font-family="monospace" font-size="12">85–111 ms</text>
+        </svg>
       </div>
     </section>
 
     <!-- Slide 4 -->
-    <section class="slide">
+    <section class="slide" data-title="BabyBear and F_{p^4} Field Tower">
       <span class="tag">Finite Field Arithmetic</span>
-      <h2>BabyBear Prime Field &amp; 64-Bit JAX</h2>
+      <h2 class="slide-title">BabyBear Prime Field &amp; Quartic Extension F<sub>p<sup>4</sup></sub></h2>
       <div class="formula">
-        p = 15 &middot; 2<sup>27</sup> + 1 = 2,013,265,921 &lt; 2<sup>31</sup> &nbsp;|&nbsp; Generator g = 31 &nbsp;|&nbsp; Two-Adicity = 27
+        F<sub>p<sup>2</sup></sub> = F<sub>p</sub>[u]/(u<sup>2</sup> - 11), &nbsp; F<sub>p<sup>4</sup></sub> = F<sub>p<sup>2</sup></sub>[v]/(v<sup>2</sup> - u) &cong; F<sub>p</sub>[X]/(X<sup>4</sup> - 11), &nbsp; |F<sub>p<sup>4</sup></sub>| &approx; 2<sup>123.63</sup>
       </div>
       <div class="grid-3">
         <div class="card">
-          <h3>Overflow-Free int64</h3>
-          <p>Every product satisfies <code>a &middot; b &lt; 2<sup>62</sup> &lt; 2<sup>63</sup> - 1</code>, fitting directly in signed <code>jnp.int64</code> Pallas tiles without multi-limb carry overhead.</p>
+          <h3>Overflow-Free int64 Tiles</h3>
+          <p>With <code>p = 15 &middot; 2<sup>27</sup> + 1 = 2,013,265,921</code>, every product fits inside signed <code>int64</code> Pallas registers without carry chains (<code>Mersenne31</code> also included).</p>
         </div>
         <div class="card">
-          <h3>2<sup>27</sup> Radix-2 NTT Roots</h3>
-          <p>Supports native Cooley-Tukey Radix-2 NTTs and shifted-coset Low-Degree Extensions up to length <code>2<sup>27</sup></code>.</p>
+          <h3>123.6-Bit Interactive Soundness</h3>
+          <p>v0.3 executes Sumcheck, MatMul, LogUp, GKR, and BaseFold folding challenges over <code>F<sub>p<sup>4</sup></sub></code>, eliminating v0.2's 14.15-bit <code>F<sub>p</sub></code> cap.</p>
         </div>
         <div class="card">
-          <h3>Extension Field F<sub>p<sup>2</sup></sub></h3>
-          <p>Quadratic extension <code>F<sub>p</sub>[u]/(u<sup>2</sup> - 11)</code> and Mersenne-31 (<code>2<sup>31</sup> - 1</code>) included out of the box.</p>
+          <h3>Dual JAX + Python Scalar API</h3>
+          <p><code>QuarticExtensionField</code> vectorizes prover <code>(..., 4)</code> batches while running bit-identical scalar tuples on the verifier without XLA overhead.</p>
         </div>
       </div>
     </section>
 
     <!-- Slide 5 -->
-    <section class="slide">
+    <section class="slide" data-title="Pallas Cryptographic Kernels">
       <span class="tag">Hardware Acceleration</span>
-      <h2>Pallas Cryptographic Kernels (<code>zkjax.pallas_kernels</code>)</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Module</th>
-            <th>Pallas Kernels</th>
-            <th>Key Architectural Optimization</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><code>field_kernels.py</code></td>
-            <td><code>pallas_matmul_mod</code>, <code>pallas_field_fma</code></td>
-            <td>2D <code>BlockSpec</code> grid streaming across <code>K</code> tiles with per-tile modular reduction</td>
-          </tr>
-          <tr>
-            <td><code>ntt_kernels.py</code></td>
-            <td><code>pallas_ntt</code>, <code>pallas_intt</code>, <code>pallas_coset_lde</code></td>
-            <td>Stage-invariant <code>(N // 2,)</code> butterfly shape so all <code>log2(N)</code> stages share 1 XLA kernel</td>
-          </tr>
-          <tr>
-            <td><code>sumcheck_kernels.py</code></td>
-            <td><code>pallas_mle_fold</code>, <code>pallas_sumcheck_deg2/3</code></td>
-            <td>Dynamic <code>r_ref</code> challenge input + fused <code>t &in; {0,1,2,3}</code> round evaluation</td>
-          </tr>
-          <tr>
-            <td><code>hash_kernels.py</code></td>
-            <td><code>pallas_poseidon2_permute</code>, <code>compress</code></td>
-            <td>Width-8 <code>x<sup>7</sup></code> S-box sponge + batch Davies-Meyer 2-to-1 Merkle tree compression</td>
-          </tr>
-        </tbody>
-      </table>
+      <h2 class="slide-title">Pallas Cryptographic Kernels (<code>zkjax.pallas_kernels</code>)</h2>
+      <div tabindex="0" role="region" aria-labelledby="tbl-kernels-cap" class="table-wrapper">
+        <table class="table-kernels">
+          <caption id="tbl-kernels-cap">Core JAX Pallas kernel modules, entry points, and XLA compilation optimizations</caption>
+          <thead>
+            <tr>
+              <th scope="col">Module</th>
+              <th scope="col">Key Kernels</th>
+              <th scope="col">Architectural Optimization</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row"><code>field_kernels.py</code></th>
+              <td><code>pallas_matmul_mod</code>, <code>pallas_field_fma</code></td>
+              <td>2D <code>BlockSpec</code> grid streaming across <code>K</code> tiles with per-tile modular reduction</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>ntt_kernels.py</code></th>
+              <td><code>pallas_ntt</code>, <code>pallas_mobius_transform</code>, <code>coset_lde</code></td>
+              <td>Stage-invariant <code>(N // 2,)</code> butterfly shape so all <code>log2(N)</code> stages share 1 XLA kernel</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>sumcheck_kernels.py</code></th>
+              <td><code>pallas_mle_fold_fp4</code>, <code>pallas_batch_mle_fold_fp4</code>, <code>batch_sumcheck_deg2_round_fp4</code></td>
+              <td>Dynamic scalar/<code>FP4</code> challenge <code>Ref</code>s and arbitrary-<code>U</code> stacked polynomial folding</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>hash_kernels.py</code></th>
+              <td><code>pallas_poseidon2_permute</code>, <code>pallas_hash_leaves</code>, <code>poseidon2_compress_single</code></td>
+              <td>Batched Pallas Poseidon2 tree builder on prover; scalar single-path hashing on verifier</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <!-- Slide 6 -->
-    <section class="slide">
-      <span class="tag">Linear Layers</span>
-      <h2>Thaler's O(N<sup>2</sup>) GKR MatMul Sumcheck</h2>
+    <section class="slide" data-title="GKR and Zero-Sumcheck Structural Gates">
+      <span class="tag">Linear &amp; Structural Layers</span>
+      <h2 class="slide-title">MatMul Sumcheck &amp; Zero-Sumcheck GKR Gates</h2>
       <div class="formula">
-        ~C(r<sub>i</sub>, r<sub>j</sub>) = &sum;<sub>k &in; {0,1}<sup>log K</sup></sub> ~A(r<sub>i</sub>, k) &middot; ~B(k, r<sub>j</sub>) (mod p)
+        ~C(r<sub>i</sub>, r<sub>j</sub>) = &sum;<sub>k &in; {0,1}<sup>log K</sup></sub> ~A(r<sub>i</sub>, k) &middot; ~B(k, r<sub>j</sub>) &nbsp;(mod p) &mdash; proven over F<sub>p<sup>4</sup></sub> in O(log K) rounds
       </div>
       <div class="grid-2">
         <div class="card">
-          <h3>Prover Complexity: O(MK + KN)</h3>
+          <h3>36.4%–47.9% Wire Commitment Reduction</h3>
           <ul>
-            <li>Folds <code>A</code> along <code>r<sub>i</sub></code> using <code>pallas_mle_fold</code> to get <code>f<sub>A</sub>(k) = ~A(r<sub>i</sub>, k)</code>.</li>
-            <li>Folds <code>B</code> along <code>r<sub>j</sub></code> using <code>pallas_matmul_mod(B, eq(r<sub>j</sub>))</code> to get <code>f<sub>B</sub>(k)</code>.</li>
-            <li>Avoids materializing <code>O(MKN)</code> multiplication gates in the proof trace.</li>
+            <li><code>select_committed_wires</code> drops transient <code>matmul_raw</code>, <code>mul_raw</code>, and single-consumer linear wires.</li>
+            <li>Transformer-Block: <strong>70 &rarr; 40</strong> wires (<strong>42.9%</strong> saved).</li>
+            <li>2-Head Llama-Block: <strong>96 &rarr; 50</strong> wires (<strong>47.9%</strong> saved).</li>
           </ul>
         </div>
         <div class="card">
-          <h3>2D Power-of-Two Grid Alignment</h3>
+          <h3>O(1) Zero-Sumcheck Operations (0 PCS Opens)</h3>
           <ul>
-            <li>Matrices are zero-padded to <code>(M<sub>pad</sub>, K<sub>pad</sub>)</code> and <code>(K<sub>pad</sub>, N<sub>pad</sub>)</code> before commitment.</li>
-            <li>Guarantees <code>C<sub>pad</sub> = A<sub>pad</sub> &middot; B<sub>pad</sub></code> holds identically across the entire boolean hypercube.</li>
+            <li><strong><code>transpose</code></strong>: Coordinate swap <code>(r<sub>j</sub>, r<sub>i</sub>) &rarr; (r<sub>i</sub>, r<sub>j</sub>)</code>.</li>
+            <li><strong><code>reduce_sum</code></strong>: Evaluates padded hypercube at midpoint <code>2<sup>-1</sup></code>.</li>
+            <li><strong><code>slice_cols</code> &amp; <code>concat_cols</code></strong>: Maps multi-head QKV slicing and head concatenation by prefix bit substitution (+24 gates at <strong>0 extra opens</strong>).</li>
           </ul>
         </div>
       </div>
     </section>
 
     <!-- Slide 7 -->
-    <section class="slide">
-      <span class="tag">Non-Linear Activations</span>
-      <h2>LogUp Lookup Arguments for ReLU, GELU &amp; SiLU</h2>
+    <section class="slide" data-title="Euclidean Rescale and Sparse LogUp">
+      <span class="tag">Quantization Soundness &amp; Non-Linearities</span>
+      <h2 class="slide-title">Range-Checked Rescale &amp; Sparse Deferred LogUp</h2>
       <div class="formula">
-        &sum;<sub>i &in; {0,1}<sup>k</sup></sub> 1 / (&gamma; - (x<sub>i</sub> + &beta; y<sub>i</sub>)) &equiv; &sum;<sub>j=0</sub><sup>|T|-1</sup> m<sub>j</sub> / (&gamma; - (t<sub>x,j</sub> + &beta; t<sub>y,j</sub>)) (mod p)
+        X<sub>raw</sub> &equiv; S &middot; Y + R (mod p) &nbsp;&and;&nbsp; signed(R) &in; [-&lfloor;S/2&rfloor;, S-1-&lfloor;S/2&rfloor;] &nbsp;&and;&nbsp; signed(Y) &in; [Q<sub>min</sub>, Q<sub>max</sub>]
       </div>
       <div class="grid-2">
         <div class="card">
-          <h3>1. Degree-3 Reciprocal Sumcheck</h3>
-          <p>Proves every witness reciprocal <code>h(i) = (&gamma; - x(i) - &beta; y(i))<sup>-1</sup></code> is well-formed over <code>{0,1}<sup>k</sup></code>:</p>
-          <div class="formula" style="font-size: 0.92rem;">
-            &sum;<sub>i</sub> ~eq(&rho;, i) &middot; h(i) &middot; (&gamma; - x(i) - &beta; y(i)) = 1
-          </div>
+          <h3>Unique Fixed-Point Euclidean Division</h3>
+          <ul>
+            <li>Checking modular equality alone allows arbitrary output forgery via <code>R' = X<sub>raw</sub> - S&middot;Y' mod p</code>.</li>
+            <li>Paired sparse 1D LogUp range proofs verify in <code>O(nnz)</code> time and block modular wrap-around attacks.</li>
+          </ul>
         </div>
         <div class="card">
-          <h3>2. Hypercube Midpoint Sum Binding</h3>
-          <p>Opens <code>~h</code> at <code>(2<sup>-1</sup>, ..., 2<sup>-1</sup>)</code> via BaseFold/FRI to cryptographically bind the grand sum:</p>
-          <div class="formula" style="font-size: 0.92rem;">
-            &sum;<sub>i &in; {0,1}<sup>k</sup></sub> h(i) &equiv; 2<sup>k</sup> &middot; ~h(2<sup>-1</sup>, ..., 2<sup>-1</sup>) (mod p)
-          </div>
+          <h3>Deferred LogUp + <code>act(0)</code> Compensation</h3>
+          <ul>
+            <li>Covers <code>relu</code>, <code>gelu</code>, <code>silu</code>, <code>sigmoid</code>, <code>tanh</code>, <code>exp</code>, <code>rsqrt</code>, and <code>reciprocal</code> (4,096-entry Q7.12 tables).</li>
+            <li>Compensates zero-padded shapes via <code>(1 - ~M<sub>valid</sub>)&middot;act(0)</code> and defers reciprocal vectors <code>H<sub>&ell;</sub></code> to Phase 4 batch BaseFold.</li>
+          </ul>
         </div>
       </div>
     </section>
 
     <!-- Slide 8 -->
-    <section class="slide">
-      <span class="tag">Developer Ergonomics</span>
-      <h2>Transparent AI in 10 Lines of Standard JAX</h2>
-      <pre><code>import jax, jax.numpy as jnp, zkjax
-
-@zkjax.verifiable(frac_bits=6, table_bits=11, privacy="weights_only")
-def verifiable_ai_scorer(params: dict[str, jax.Array], x: jax.Array) -> jax.Array:
-    h = jnp.matmul(x, params["w1"]) + params["b1"]
-    h = jax.nn.relu(h)
-    h = jnp.matmul(h, params["w2"]) + params["b2"]
-    return zkjax.nn.gelu(h)
-
-# 1. Commit to private weights (publish `pub_comm`; keep `params` secret)
-prover_state = verifiable_ai_scorer.commit(params, x)
-
-# 2. Prove inference on Pallas &amp; verify using ONLY public commitment
-zk_pred, receipt = verifiable_ai_scorer.prove(params, x, prover_state=prover_state)
-report = verifiable_ai_scorer.verify(receipt, model_commitment=prover_state.public_commitment, public_inputs=x)
-assert report.valid</code></pre>
+    <section class="slide" data-title="1-Pass Interleaved Batched BaseFold">
+      <span class="tag">Polynomial Commitments &amp; Zero-Knowledge</span>
+      <h2 class="slide-title">1-Pass Interleaved Batched BaseFold &amp; 2Q Blinding</h2>
+      <div class="grid-3">
+        <div class="card">
+          <h3>1-Pass Interleaved Fold</h3>
+          <p>Maps hypercube <code>w</code> via Pallas Fast Möbius Transform to monomial LDE <code>lde_root</code>, sharing each <code>F<sub>p<sup>4</sup></sub></code> Sumcheck challenge across barycentric FRI folding—halving round Merkle roots.</p>
+        </div>
+        <div class="card">
+          <h3>Column-Packed Batching</h3>
+          <p><code>open_multilinear_batch</code> folds equal-domain wire &amp; lookup buckets into <strong>1 random linear combination point &alpha;</strong>: Transformer PCS openings drop <strong>190 &rarr; 3</strong> (across 222 claims).</p>
+        </div>
+        <div class="card">
+          <h3>2Q Blinding + 124-Bit Salts</h3>
+          <p><code>_apply_zk_blinding</code> reserves <code>&ge; 2Q + 1</code> vanishing-subspace mask slots per tensor alongside 124-bit CSPRNG Poseidon2 leaf salts under <code>privacy="full_zk"</code>.</p>
+        </div>
+      </div>
     </section>
 
     <!-- Slide 9 -->
-    <section class="slide">
-      <span class="tag">Evaluation &amp; Results</span>
-      <h2>Benchmarks &amp; Cryptographic Tamper Resistance</h2>
-      <div class="grid-3">
-        <div class="card">
-          <div class="stat-number">39&times;</div>
-          <h3>JIT Cache Speedup</h3>
-          <p>Caching Pallas kernels via <code>@lru_cache</code> + dynamic challenge refs cut 11-test suite runtime from 879s to <strong>22.6s</strong>.</p>
+    <section class="slide" data-title="Verifiable Llama API and Wire Format">
+      <span class="tag">Developer Ergonomics</span>
+      <h2 class="slide-title">Causal SwiGLU Llama Block &amp; Binary Wire Codec</h2>
+      <div class="grid-2">
+        <div>
+<pre><code>import zkjax
+
+@zkjax.verifiable(frac_bits=7, table_bits=12, privacy="full_zk")
+def private_llama(params, tokens):
+    return zkjax.nn.llama_block(params, tokens, num_heads=2)
+
+state = private_llama.commit(params, tokens)
+pred, receipt = private_llama.prove(params, tokens, prover_state=state)
+
+report = private_llama.verify(
+    zkjax.ZKReceipt.from_bytes(receipt.to_bytes()),
+    model_commitment=zkjax.ModelCommitment.from_bytes(
+        state.public_commitment.to_bytes()
+    ),
+)
+assert report.valid</code></pre>
         </div>
         <div class="card">
-          <div class="stat-number">0.0082</div>
-          <h3>Max Quantization Diff</h3>
-          <p>High numerical fidelity on 2-layer ReLU + GELU MLP vs. IEEE-754 <code>float32</code> with 6 fractional bits.</p>
+          <h3>Versioned Binary Wire Serialization</h3>
+          <ul>
+            <li>Magic headers: <code>ZKJC</code>, <code>ZKJP</code>, <code>ZKJM</code>, <code>ZKJR</code> (<code>v0.3</code>) with strict bounds checks on decode.</li>
+            <li>Elides duplicate <code>MerkleOpening.leaf_digest</code> tuples and recomputes leaf hashes via <code>poseidon2_hash_leaf_single</code>.</li>
+            <li>Standalone <code>ZKReceipt</code> wire sizes: <strong>17.79 KB</strong> (MLP), <strong>80.75 KB</strong> (Transformer), <strong>104.18 KB</strong> (Llama-2H).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 10 -->
+    <section class="slide" data-title="Transformer v0.2 vs v0.3 Ablation">
+      <span class="tag">Direct Ablation</span>
+      <h2 class="slide-title">Transformer-Block: v0.2 Unbatched vs v0.3 Batched F<sub>p<sup>4</sup></sub></h2>
+      <div class="grid-4">
+        <div class="card">
+          <div class="stat-number">63.3&times;</div>
+          <h3>Fewer PCS Opens</h3>
+          <p><code>190</code> individual openings &rarr; <strong>3</strong> column-packed openings (over 222 claims).</p>
         </div>
         <div class="card">
-          <div class="stat-number">100%</div>
-          <h3>Tamper Detection</h3>
-          <p>Any modification to model weights, public inputs, or claimed predictions deterministically fails verification.</p>
+          <div class="stat-number">3.81&times;</div>
+          <h3>Smaller Proof Size</h3>
+          <p><code>293.15 KB</code> binary unbatched &rarr; <strong>76.85 KB</strong> (<code>80.75 KB</code> receipt).</p>
+        </div>
+        <div class="card">
+          <div class="stat-number">4.92&times;</div>
+          <h3>Faster Verification</h3>
+          <p><code>419.09 ms</code> &rarr; <strong>85.17 ms</strong> (<strong>135.0&times;</strong> faster than CPU proving).</p>
+        </div>
+        <div class="card">
+          <div class="stat-number">+92.9b</div>
+          <h3>Soundness Gain</h3>
+          <p><code>14.15 bits</code> (<code>F<sub>p</sub></code>) &rarr; <strong>107.04 bits</strong> (<code>F<sub>p<sup>4</sup></sub></code> + <code>2Q</code> ZK).</p>
+        </div>
+      </div>
+      <div class="bar-compare" aria-label="Verification latency comparison between v0.2 unbatched F_p and v0.3 batched F_p4">
+        <div class="bar-row">
+          <span class="bar-label">v0.2 Unbatched (F<sub>p</sub>, 190 opens)</span>
+          <div class="bar-track" aria-hidden="true"><div class="bar-fill-old"></div></div>
+          <span class="bar-val">419.09 ms &middot; 293.15 KB</span>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label">v0.3 Batched (F<sub>p<sup>4</sup></sub>+2Q, 3 opens)</span>
+          <div class="bar-track" aria-hidden="true"><div class="bar-fill-new"></div></div>
+          <span class="bar-val">85.17 ms &middot; 76.85 KB</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 11 -->
+    <section class="slide" data-title="Verified Benchmark Suite">
+      <span class="tag">Empirical Evaluation</span>
+      <h2 class="slide-title">Full v0.3 Benchmark Suite (CPU Pallas <code>interpret=True</code>)</h2>
+      <div tabindex="0" role="region" aria-labelledby="tbl-bench-cap" class="table-wrapper">
+        <table class="table-bench">
+          <caption id="tbl-bench-cap">Verified Q7.12 BabyBear benchmarks from examples/benchmark_suite.py (num_queries=4)</caption>
+          <thead>
+            <tr>
+              <th scope="col">Architecture</th>
+              <th scope="col">Gates (Saved)</th>
+              <th scope="col">PCS Opens</th>
+              <th scope="col">Proof Size</th>
+              <th scope="col">Warm Prove</th>
+              <th scope="col">Warm Verify</th>
+              <th scope="col">MAE</th>
+              <th scope="col">Soundness</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">MLP-2L (<code>weights_only</code>, v0.3)</th>
+              <td>8 (38.5%)</td>
+              <td>4 (34)</td>
+              <td>16.83 KB</td>
+              <td>1,373.91 ms</td>
+              <td><strong>25.13 ms</strong></td>
+              <td>0.00333</td>
+              <td>109.56b</td>
+            </tr>
+            <tr>
+              <th scope="row">Gated-Residual (<code>full_zk</code>+2Q, v0.3)</th>
+              <td>8 (36.4%)</td>
+              <td>2 (38)</td>
+              <td>21.90 KB</td>
+              <td>2,544.33 ms</td>
+              <td><strong>27.57 ms</strong></td>
+              <td>0.00295</td>
+              <td>109.49b</td>
+            </tr>
+            <tr>
+              <th scope="row">Self-Attn + RMSNorm (v0.3)</th>
+              <td>32 (45.0%)</td>
+              <td>4 (133)</td>
+              <td>41.81 KB</td>
+              <td>5,717.75 ms</td>
+              <td><strong>50.12 ms</strong></td>
+              <td>0.00305</td>
+              <td>107.76b</td>
+            </tr>
+            <tr>
+              <th scope="row">Transformer (v0.2 Unbatched F<sub>p</sub>)</th>
+              <td>54 (42.9%)</td>
+              <td>190 (190)</td>
+              <td>293.15 KB</td>
+              <td>3,149.68 ms</td>
+              <td>419.09 ms</td>
+              <td>0.00712</td>
+              <td>14.15b</td>
+            </tr>
+            <tr>
+              <th scope="row">Transformer (v0.3 Batched F<sub>p<sup>4</sup></sub>+ZK)</th>
+              <td>54 (42.9%)</td>
+              <td><strong>3</strong> (222)</td>
+              <td><strong>76.85 KB</strong></td>
+              <td>11,498.18 ms</td>
+              <td><strong>85.17 ms</strong></td>
+              <td>0.00712</td>
+              <td><strong>107.04b</strong></td>
+            </tr>
+            <tr>
+              <th scope="row">Llama-Decoder-2H (v0.3 F<sub>p<sup>4</sup></sub>+ZK)</th>
+              <td>78 (<strong>47.9%</strong>)</td>
+              <td><strong>3</strong> (294)</td>
+              <td><strong>98.63 KB</strong></td>
+              <td>15,313.83 ms</td>
+              <td><strong>111.23 ms</strong></td>
+              <td><strong>0.00258</strong></td>
+              <td><strong>106.61b</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Slide 12 -->
+    <section class="slide" data-title="Deployment Scope and v0.4 Roadmap">
+      <span class="tag">Verification &amp; Roadmap</span>
+      <h2 class="slide-title">Production Security Scope &amp; What Comes Next</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Verified Correctness Today</h3>
+          <ul>
+            <li><strong>23 / 23 pytest suites passing</strong> (<code>101.46 s</code>) covering kernels, forgery tests, <code>2Q</code> blinding, codec round-trips, and Llama-2H.</li>
+            <li>Honest CI parameters (<code>num_queries=4</code>) trade query depth for CPU speed; set <code>blowup_factor=8, num_queries=43–68</code> for &ge;100-bit query security.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>v0.4 Engineering Roadmap</h3>
+          <ul>
+            <li><strong>Triton GPU / Mosaic TPU + <code>shard_map</code></strong>: Parallelize <code>F<sub>p<sup>4</sup></sub></code> folding across H100/TPU lanes to eliminate CPU <code>interpret=True</code> prove overhead.</li>
+            <li><strong><code>security_level=128</code> Preset</strong>: Automated query count + optional Fiat–Shamir grinding.</li>
+            <li><strong>Strided RoPE &amp; GQA Slicing</strong>: General-stride zero-Sumcheck views for 1B–7B models.</li>
+          </ul>
         </div>
       </div>
     </section>
   </main>
 
   <footer>
-    <div class="progress-text">Use &larr; / &rarr; arrow keys or buttons to navigate</div>
-    <div class="controls">
-      <button id="prev-btn" type="button" disabled>&larr; Previous</button>
-      <button id="next-btn" type="button">Next &rarr;</button>
-    </div>
+    <div class="progress-text">Keyboard: Arrow Left / Arrow Right, Home / End (or buttons)</div>
+    <nav class="controls" aria-label="Slide navigation">
+      <button id="prev-btn" type="button" aria-disabled="true">&larr; Previous</button>
+      <button id="next-btn" type="button" aria-disabled="false">Next &rarr;</button>
+    </nav>
   </footer>
 
   <script>
     const slides = Array.from(document.querySelectorAll('.slide'));
     const counter = document.getElementById('slide-counter');
+    const announcer = document.getElementById('slide-announcer');
     const prevBtn = document.getElementById('prev-btn');
     const nextBtn = document.getElementById('next-btn');
     let currentIndex = 0;
+    let announceTimer = null;
 
     function updateSlideDOM(nextIndex) {
       slides[currentIndex].classList.remove('active');
       currentIndex = nextIndex;
-      slides[currentIndex].classList.add('active');
-      counter.textContent = `Slide ${currentIndex + 1} / ${slides.length}`;
-      prevBtn.disabled = currentIndex === 0;
-      nextBtn.disabled = currentIndex === slides.length - 1;
+      const activeSlide = slides[currentIndex];
+      activeSlide.classList.add('active');
+
+      const label = `Slide ${currentIndex + 1} / ${slides.length}`;
+      const title = activeSlide.dataset.title || `Slide ${currentIndex + 1}`;
+      counter.textContent = label;
+      document.title = `Slide ${currentIndex + 1} of ${slides.length} — ${title} | zkjax`;
+
+      prevBtn.setAttribute('aria-disabled', String(currentIndex === 0));
+      nextBtn.setAttribute('aria-disabled', String(currentIndex === slides.length - 1));
+
+      if (announceTimer) {
+        clearTimeout(announceTimer);
+      }
+      announceTimer = setTimeout(() => {
+        announcer.textContent = `${label}: ${title}`;
+      }, 120);
     }
 
     function navigateSlide(nextIndex) {
@@ -558,16 +1041,38 @@ assert report.valid</code></pre>
       });
     }
 
-    prevBtn.addEventListener('click', () => navigateSlide(currentIndex - 1));
-    nextBtn.addEventListener('click', () => navigateSlide(currentIndex + 1));
+    prevBtn.addEventListener('click', () => {
+      if (prevBtn.getAttribute('aria-disabled') === 'true') {
+        return;
+      }
+      navigateSlide(currentIndex - 1);
+    });
+
+    nextBtn.addEventListener('click', () => {
+      if (nextBtn.getAttribute('aria-disabled') === 'true') {
+        return;
+      }
+      navigateSlide(currentIndex + 1);
+    });
 
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight' || e.key === ' ') {
+      const target = e.target;
+      const inScrollableTable = target instanceof Element && Boolean(target.closest('.table-wrapper'));
+      if (inScrollableTable && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        return;
+      }
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') {
         e.preventDefault();
         navigateSlide(currentIndex + 1);
-      } else if (e.key === 'ArrowLeft') {
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
         e.preventDefault();
         navigateSlide(currentIndex - 1);
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        navigateSlide(0);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        navigateSlide(slides.length - 1);
       }
     });
   </script>
