@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass, field as dc_field
+import secrets
 from typing import Any, Sequence
 import jax
 import jax.numpy as jnp
@@ -530,6 +531,10 @@ class GKRCircuitProof:
     batched_openings: dict[int, BatchedMultilinearOpeningProof] = dc_field(
         default_factory=dict
     )
+    blowup_factor: int = 4
+    pow_bits: int = 0
+    private_outputs: bool = False
+    private_output_evals: dict[str, int | FP4] = dc_field(default_factory=dict)
 
 
 def execute_zk_circuit(
@@ -618,15 +623,18 @@ def _describe_batched_commitments(
     zk_blinding: bool,
     num_queries: int,
     challenge_field: str,
+    private_outputs: bool = False,
 ) -> tuple[
     dict[int, list[str]],  # phase1_keys[k_comm] -> ordered poly keys ("w:..." or "r:gid")
     dict[int, list[tuple[str, int, str, int]]],  # phase2_items[k_comm] -> [(l_key, data_vars, kind, gate_id)]
     list[tuple[str, CircuitGate, str]],  # ordered lookup descriptors [(l_key, gate, role)]
 ]:
     """Deterministic forward inventory of Phase-1 & Phase-2 packed polynomials."""
-    input_weight_set = set(circuit.input_wires) | set(circuit.weight_wires)
+    ind_wire_set = set(circuit.input_wires) | set(circuit.weight_wires)
+    if private_outputs:
+        ind_wire_set |= set(circuit.output_wires)
     committed_all = select_committed_wires(circuit)
-    interm_committed = committed_all - input_weight_set
+    interm_committed = committed_all - ind_wire_set
 
     p1_groups: dict[int, list[str]] = defaultdict(list)
     p2_items: dict[int, list[tuple[str, int, str, int]]] = defaultdict(list)
@@ -723,10 +731,50 @@ def prove_gkr_circuit(
     challenge_field: str = "fp4",
     batched_pcs: bool = True,
     zk_blinding: bool = False,
+    blowup_factor: int = 4,
+    pow_bits: int = 0,
+    private_outputs: bool = False,
 ) -> tuple[dict[str, jax.Array], GKRCircuitProof]:
     """Execute `circuit` via Pallas and generate a GKR + Sumcheck + LogUp + BaseFold proof."""
+    wire_values, proof, _ = prove_gkr_circuit_with_states(
+        circuit=circuit,
+        wire_inputs=wire_inputs,
+        precommitted_states=precommitted_states,
+        num_queries=num_queries,
+        interpret=interpret,
+        zk_seed=zk_seed,
+        salt_inputs=salt_inputs,
+        challenge_field=challenge_field,
+        batched_pcs=batched_pcs,
+        zk_blinding=zk_blinding,
+        blowup_factor=blowup_factor,
+        pow_bits=pow_bits,
+        private_outputs=private_outputs,
+    )
+    return wire_values, proof
+
+
+def prove_gkr_circuit_with_states(
+    circuit: ZKCircuit,
+    wire_inputs: dict[str, jax.Array],
+    precommitted_states: dict[str, CommittedTensorState] | None = None,
+    num_queries: int = 4,
+    interpret: bool | None = None,
+    zk_seed: int | None = None,
+    salt_inputs: bool = False,
+    challenge_field: str = "fp4",
+    batched_pcs: bool = True,
+    zk_blinding: bool = False,
+    blowup_factor: int = 4,
+    pow_bits: int = 0,
+    private_outputs: bool = False,
+) -> tuple[dict[str, jax.Array], GKRCircuitProof, dict[str, CommittedTensorState]]:
+    """Execute `circuit` and return `(wire_values, proof, output_states)` for streaming chaining."""
     if challenge_field not in ("fp", "fp4"):
         raise ValueError(f"Unsupported challenge_field={challenge_field!r}")
+    eff_seed = zk_seed
+    if (zk_blinding or private_outputs) and eff_seed is None:
+        eff_seed = secrets.randbits(62) | 1
     field = circuit.quant_config.field
     ext_field = QuarticExtensionField(field) if challenge_field == "fp4" else None
 
@@ -737,27 +785,35 @@ def prove_gkr_circuit(
             precommitted_states=precommitted_states,
             num_queries=num_queries,
             interpret=interpret,
-            zk_seed=zk_seed,
+            zk_seed=eff_seed,
             salt_inputs=salt_inputs,
             challenge_field=challenge_field,
             zk_blinding=zk_blinding,
             field=field,
             ext_field=ext_field,
+            blowup_factor=blowup_factor,
+            pow_bits=pow_bits,
+            private_outputs=private_outputs,
         )
 
-    return _prove_gkr_unbatched(
+    if private_outputs or blowup_factor != 4 or pow_bits != 0:
+        raise ValueError(
+            "Custom blowup_factor, pow_bits, and private_outputs require batched_pcs=True."
+        )
+    wire_values, proof = _prove_gkr_unbatched(
         circuit=circuit,
         wire_inputs=wire_inputs,
         precommitted_states=precommitted_states,
         num_queries=num_queries,
         interpret=interpret,
-        zk_seed=zk_seed,
+        zk_seed=eff_seed,
         salt_inputs=salt_inputs,
         challenge_field=challenge_field,
         zk_blinding=zk_blinding,
         field=field,
         ext_field=ext_field,
     )
+    return wire_values, proof, {}
 
 
 def _prove_gkr_batched(
@@ -772,7 +828,10 @@ def _prove_gkr_batched(
     zk_blinding: bool,
     field: PrimeField,
     ext_field: QuarticExtensionField | None,
-) -> tuple[dict[str, jax.Array], GKRCircuitProof]:
+    blowup_factor: int = 4,
+    pow_bits: int = 0,
+    private_outputs: bool = False,
+) -> tuple[dict[str, jax.Array], GKRCircuitProof, dict[str, CommittedTensorState]]:
     wire_values, remainders = execute_zk_circuit(circuit, wire_inputs, interpret=interpret)
 
     padded_tables: dict[str, jax.Array] = {}
@@ -790,13 +849,22 @@ def _prove_gkr_batched(
             rf, _, _ = pad_tensor_for_mle(remainders[g.output], field=field)
             rem_padded[g.gate_id] = rf
 
-    # Commit input_wires and weight_wires individually (weights reuse precommitted_states)
+    # Commit input_wires, weight_wires, and (when private_outputs=True) output_wires individually
     ind_states: dict[str, CommittedTensorState] = {}
     wire_commitments: dict[str, MultilinearCommitment] = {}
     input_set = set(circuit.input_wires)
-    for idx, name in enumerate(sorted(set(circuit.input_wires) | set(circuit.weight_wires))):
+    output_set = set(circuit.output_wires)
+    ind_wire_names = set(circuit.input_wires) | set(circuit.weight_wires)
+    if private_outputs:
+        ind_wire_names |= output_set
+    for idx, name in enumerate(sorted(ind_wire_names)):
         if precommitted_states and name in precommitted_states:
             st = precommitted_states[name]
+            if st.commitment.fri_commitment.blowup_factor != blowup_factor:
+                raise ValueError(
+                    f"Precommitted state {name!r} has blowup_factor={st.commitment.fri_commitment.blowup_factor}, "
+                    f"expected {blowup_factor}."
+                )
         else:
             is_in = name in input_set
             use_salt = salt_inputs if is_in else True
@@ -808,6 +876,7 @@ def _prove_gkr_batched(
             )
             st = commit_multilinear(
                 padded_tables[name],
+                blowup_factor=blowup_factor,
                 field=field,
                 interpret=interpret,
                 zk_seed=use_seed,
@@ -818,7 +887,13 @@ def _prove_gkr_batched(
         wire_commitments[name] = st.commitment
 
     p1_groups, p2_items, lookups = _describe_batched_commitments(
-        circuit, wire_padded_shapes, wire_commitments, zk_blinding, num_queries, challenge_field
+        circuit,
+        wire_padded_shapes,
+        wire_commitments,
+        zk_blinding,
+        num_queries,
+        challenge_field,
+        private_outputs=private_outputs,
     )
 
     # Phase 1: Pack & commit intermediate wires and rescale remainders by `k_comm`
@@ -837,6 +912,7 @@ def _prove_gkr_batched(
                 tbls.append(rem_padded[gid])
         st_p1 = commit_multilinear_packed(
             tbls,
+            blowup_factor=blowup_factor,
             field=field,
             interpret=interpret,
             zk_seed=_derive_child_seed(zk_seed, "phase1_pack", k_comm),
@@ -855,6 +931,11 @@ def _prove_gkr_batched(
         "mode_meta",
         [1 if challenge_field == "fp4" else 0, 1, 1 if zk_blinding else 0],
     )
+    if blowup_factor != 4 or pow_bits != 0 or private_outputs:
+        transcript.absorb_ints(
+            "gkr_v04_cfg",
+            [blowup_factor, pow_bits, 1 if private_outputs else 0],
+        )
     for name in sorted(wire_commitments.keys()):
         wc = wire_commitments[name]
         transcript.absorb_bytes("ind_name", name.encode("utf-8"))
@@ -867,14 +948,14 @@ def _prove_gkr_batched(
         transcript.absorb_ints("p1_root", p1c.lde_root)
 
     public_outputs_field: dict[str, list[int]] = {}
-    for out_w in circuit.output_wires:
-        flat_out = [int(x) for x in np.asarray(wire_values[out_w]).reshape(-1)]
-        public_outputs_field[out_w] = flat_out
-        transcript.absorb_ints(f"pub_out_{out_w}", flat_out)
+    if not private_outputs:
+        for out_w in circuit.output_wires:
+            flat_out = [int(x) for x in np.asarray(wire_values[out_w]).reshape(-1)]
+            public_outputs_field[out_w] = flat_out
+            transcript.absorb_ints(f"pub_out_{out_w}", flat_out)
 
     # Phase 2: Prepare all sparse LogUp multiplicities, absorb -> shared (beta, gamma) -> commit h
     qcfg = circuit.quant_config
-    output_set = set(circuit.output_wires)
     rem_low, rem_high = qcfg.remainder_bounds
 
     prepared_meta: dict[str, dict[str, Any]] = {}
@@ -980,6 +1061,7 @@ def _prove_gkr_batched(
     for k_comm in sorted(p2_cols_by_k.keys()):
         st_p2 = commit_multilinear_packed(
             p2_cols_by_k[k_comm],
+            blowup_factor=blowup_factor,
             field=field,
             interpret=interpret,
             zk_seed=_derive_child_seed(zk_seed, "phase2_pack", k_comm),
@@ -999,6 +1081,10 @@ def _prove_gkr_batched(
     # Claim record inside bucket k_comm: ("ind"|"p1"|"p2", poly_identifier, data_point, eval_val)
     deferred_claims_by_k: dict[int, list[tuple[str, Any, list[int | FP4], int | FP4]]] = defaultdict(list)
 
+    def add_ind_claim(w_name: str, pt: Sequence[int | FP4], val: int | FP4) -> None:
+        k_c = ind_states[w_name].commitment.num_vars
+        deferred_claims_by_k[k_c].append(("ind", w_name, _norm_pt(pt, field, ext_field), _norm_elem(val, field, ext_field)))
+
     def add_p1_claim(pk: str, pt: Sequence[int | FP4], val: int | FP4) -> None:
         k_c, c_idx = p1_poly_loc[pk]
         deferred_claims_by_k[k_c].append(("p1", c_idx, _norm_pt(pt, field, ext_field), _norm_elem(val, field, ext_field)))
@@ -1013,11 +1099,18 @@ def _prove_gkr_batched(
             deferred_claims_by_k[k_c].append(("p2", ci, half_pt, _norm_elem(ev_h, field, ext_field)))
 
     claims: dict[str, list[tuple[list[int | FP4], int | FP4]]] = defaultdict(list)
+    private_output_evals: dict[str, int | FP4] = {}
     for out_w in circuit.output_wires:
         num_vars_out = int(np.prod(wire_padded_shapes[out_w])).bit_length() - 1
         r_init = _e_squeeze(transcript, num_vars_out, f"init_out_chal_{out_w}", ext_field)
         v_init = _e_eval_base_mle(padded_tables[out_w], r_init, field, ext_field, interpret)
-        claims[out_w].append((r_init, v_init))
+        if private_outputs:
+            v_norm = _norm_elem(v_init, field, ext_field)
+            private_output_evals[out_w] = v_norm
+            _e_absorb(transcript, f"priv_out_eval_{out_w}", [v_norm], ext_field)
+            claims[out_w].append((r_init, v_norm))
+        else:
+            claims[out_w].append((r_init, v_init))
 
     gate_proofs: list[GateProof] = []
     deferred_logup_proofs: dict[str, DeferredLogUpProof] = {}
@@ -1030,6 +1123,12 @@ def _prove_gkr_batched(
         unused_eval: int | FP4 | None = None
 
         if out_w in output_set:
+            if private_outputs:
+                if len(out_claims) > 1:
+                    extra_evals = [val for _, val in out_claims]
+                    _e_absorb(transcript, f"priv_out_claims_{gate.gate_id}", extra_evals, ext_field)
+                for pt, val in out_claims:
+                    add_ind_claim(out_w, pt, val)
             r_out, v_out = out_claims[0]
         elif f"w:{out_w}" in p1_poly_loc:
             if out_claims:
@@ -1309,7 +1408,10 @@ def _prove_gkr_batched(
                 label_prefix=f"y_lu_{gate.gate_id}",
             )
             deferred_logup_proofs[lk_y] = dlp_y
-            add_p1_claim(f"w:{out_w}", dlp_y.sc_point, dlp_y.val_evals_at_sc[0])
+            if out_w in output_set and private_outputs:
+                add_ind_claim(out_w, dlp_y.sc_point, dlp_y.val_evals_at_sc[0])
+            else:
+                add_p1_claim(f"w:{out_w}", dlp_y.sc_point, dlp_y.val_evals_at_sc[0])
             add_p2_h_claims(lk_y, dlp_y)
 
             rem_at_r = _e_eval_base_mle(rem_padded[gate.gate_id], r_out, field, ext_field, interpret)
@@ -1355,7 +1457,7 @@ def _prove_gkr_batched(
             add_p2_h_claims(lk_act, dlp_act)
 
             x_eval_sc, y_lookup_sc = dlp_act.val_evals_at_sc[0], dlp_act.val_evals_at_sc[1]
-            if out_w not in output_set:
+            if (out_w not in output_set) or private_outputs:
                 _, t_out = qcfg.build_activation_table(m_act["kind"])
                 act_zero = _e_embed(int(t_out[0 - qcfg.min_int]) % field.modulus, field, ext_field)
                 valid_mask_ev = _eval_valid_mask_mle(
@@ -1364,7 +1466,10 @@ def _prove_gkr_batched(
                 one_minus_m = _e_sub(_e_one(ext_field), valid_mask_ev, field, ext_field)
                 pad_corr = _e_mul(one_minus_m, act_zero, field, ext_field)
                 y_table_ev = _e_sub(y_lookup_sc, pad_corr, field, ext_field)
-                add_p1_claim(f"w:{out_w}", dlp_act.sc_point, y_table_ev)
+                if out_w in output_set and private_outputs:
+                    add_ind_claim(out_w, dlp_act.sc_point, y_table_ev)
+                else:
+                    add_p1_claim(f"w:{out_w}", dlp_act.sc_point, y_table_ev)
 
             claims[in_x].append((dlp_act.sc_point, x_eval_sc))
             gate_proofs.append(
@@ -1434,6 +1539,7 @@ def _prove_gkr_batched(
             ext_field=ext_field,
             interpret=interpret,
             zk_seed=_derive_child_seed(zk_seed, "phase4_batch", k_comm),
+            pow_bits=pow_bits,
         )
 
     proof = GKRCircuitProof(
@@ -1450,8 +1556,13 @@ def _prove_gkr_batched(
         phase2_packed_commitments=p2_commitments,
         deferred_logup_proofs=deferred_logup_proofs,
         batched_openings=batched_openings,
+        blowup_factor=blowup_factor,
+        pow_bits=pow_bits,
+        private_outputs=private_outputs,
+        private_output_evals=private_output_evals,
     )
-    return wire_values, proof
+    output_states = {out_w: ind_states[out_w] for out_w in circuit.output_wires} if private_outputs else {}
+    return wire_values, proof, output_states
 
 
 def _prove_gkr_unbatched(
@@ -1845,12 +1956,22 @@ def verify_gkr_circuit(
     public_inputs: dict[str, jax.Array] | None = None,
     num_queries: int = 4,
     interpret: bool | None = None,
+    blowup_factor: int | None = None,
+    pow_bits: int | None = None,
 ) -> bool:
     """Verify a `GKRCircuitProof` (both batched F_{p^4}/F_p and unbatched modes)."""
     field = circuit.quant_config.field
     if proof.circuit_hash != circuit.circuit_digest():
         return False
     if proof.challenge_field not in ("fp", "fp4"):
+        return False
+    if blowup_factor is not None and proof.blowup_factor != blowup_factor:
+        return False
+    if pow_bits is not None and proof.pow_bits != pow_bits:
+        return False
+    if proof.blowup_factor < 2 or (proof.blowup_factor & (proof.blowup_factor - 1)) != 0:
+        return False
+    if proof.pow_bits < 0:
         return False
     if not _validate_circuit_wire_shapes(circuit, proof.wire_orig_shapes, proof.wire_padded_shapes):
         return False
@@ -1869,6 +1990,8 @@ def verify_gkr_circuit(
             ext_field=ext_field,
         )
 
+    if proof.private_outputs or proof.blowup_factor != 4 or proof.pow_bits != 0:
+        return False
     return _verify_gkr_unbatched(
         circuit=circuit,
         proof=proof,
@@ -1897,6 +2020,8 @@ def _check_expected_and_public_inputs(
             if (
                 wc.hypercube_root != expected_comm.hypercube_root
                 or wc.fri_commitment.lde_root != expected_comm.fri_commitment.lde_root
+                or wc.fri_commitment.blowup_factor != expected_comm.fri_commitment.blowup_factor
+                or wc.fri_commitment.domain_size != expected_comm.fri_commitment.domain_size
                 or wc.num_vars != expected_comm.num_vars
                 or wc.num_mask_vars != expected_comm.num_mask_vars
             ):
@@ -1906,7 +2031,12 @@ def _check_expected_and_public_inputs(
             if name not in proof.wire_commitments:
                 return False
             padded_flat, _, _ = pad_tensor_for_mle(val, field=field)
-            st = commit_multilinear(padded_flat, field=field, interpret=interpret)
+            st = commit_multilinear(
+                padded_flat,
+                blowup_factor=proof.blowup_factor,
+                field=field,
+                interpret=interpret,
+            )
             wc = proof.wire_commitments[name]
             if wc.num_mask_vars != 0 or wc.hypercube_root != st.commitment.hypercube_root:
                 return False
@@ -1942,6 +2072,8 @@ def _verify_gkr_batched(
     ext_field: QuarticExtensionField | None,
 ) -> bool:
     expected_ind = set(circuit.input_wires) | set(circuit.weight_wires)
+    if proof.private_outputs:
+        expected_ind |= set(circuit.output_wires)
     if set(proof.wire_commitments.keys()) != expected_ind:
         return False
     if not _check_expected_and_public_inputs(
@@ -1949,22 +2081,37 @@ def _verify_gkr_batched(
     ):
         return False
 
-    # Validate num_vars matches wire padded shape (+ zk mask if blinded)
+    # Validate num_vars, blowup_factor, and ZK blinding slack on all individual commitments
     for name, wc in proof.wire_commitments.items():
         d_vars = int(np.prod(proof.wire_padded_shapes[name])).bit_length() - 1
         if wc.data_num_vars != d_vars:
+            return False
+        if (
+            wc.fri_commitment.blowup_factor != proof.blowup_factor
+            or wc.fri_commitment.domain_size != (1 << wc.num_vars) * proof.blowup_factor
+        ):
             return False
         if proof.zk_blinding and (name not in circuit.input_wires or wc.num_mask_vars > 0):
             if (1 << wc.num_vars) - (1 << d_vars) < 2 * num_queries:
                 return False
 
-    ok_pub, pub_tables = _build_verified_public_output_tables(circuit, proof)
-    if not ok_pub:
-        return False
+    if proof.private_outputs:
+        if proof.public_outputs_field:
+            return False
+        if set(proof.private_output_evals.keys()) != set(circuit.output_wires):
+            return False
+        pub_tables: dict[str, np.ndarray] = {}
+    else:
+        if proof.private_output_evals:
+            return False
+        ok_pub, pub_tables = _build_verified_public_output_tables(circuit, proof)
+        if not ok_pub:
+            return False
 
     p1_groups, p2_items, lookups = _describe_batched_commitments(
         circuit, proof.wire_padded_shapes, proof.wire_commitments,
         proof.zk_blinding, num_queries, proof.challenge_field,
+        private_outputs=proof.private_outputs,
     )
     if set(proof.phase1_packed_commitments.keys()) != set(p1_groups.keys()):
         return False
@@ -1975,7 +2122,8 @@ def _verify_gkr_batched(
         if (
             p1c.num_polys != len(keys)
             or p1c.num_vars != k_comm
-            or p1c.domain_size != (1 << k_comm) * p1c.blowup_factor
+            or p1c.blowup_factor != proof.blowup_factor
+            or p1c.domain_size != (1 << k_comm) * proof.blowup_factor
         ):
             return False
         for c_idx, pk in enumerate(keys):
@@ -1988,6 +2136,11 @@ def _verify_gkr_batched(
         "mode_meta",
         [1 if proof.challenge_field == "fp4" else 0, 1, 1 if proof.zk_blinding else 0],
     )
+    if proof.blowup_factor != 4 or proof.pow_bits != 0 or proof.private_outputs:
+        transcript.absorb_ints(
+            "gkr_v04_cfg",
+            [proof.blowup_factor, proof.pow_bits, 1 if proof.private_outputs else 0],
+        )
     for name in sorted(proof.wire_commitments.keys()):
         wc = proof.wire_commitments[name]
         transcript.absorb_bytes("ind_name", name.encode("utf-8"))
@@ -1999,8 +2152,9 @@ def _verify_gkr_batched(
         transcript.absorb_ints("p1_k", [k_comm, p1c.num_polys, p1c.num_mask_vars])
         transcript.absorb_ints("p1_root", p1c.lde_root)
 
-    for out_w in circuit.output_wires:
-        transcript.absorb_ints(f"pub_out_{out_w}", proof.public_outputs_field[out_w])
+    if not proof.private_outputs:
+        for out_w in circuit.output_wires:
+            transcript.absorb_ints(f"pub_out_{out_w}", proof.public_outputs_field[out_w])
 
     # Phase 2 replay
     qcfg = circuit.quant_config
@@ -2051,7 +2205,8 @@ def _verify_gkr_batched(
         if (
             p2c.num_polys != p2_expected_polys[k_comm]
             or p2c.num_vars != k_comm
-            or p2c.domain_size != (1 << k_comm) * p2c.blowup_factor
+            or p2c.blowup_factor != proof.blowup_factor
+            or p2c.domain_size != (1 << k_comm) * proof.blowup_factor
         ):
             return False
         transcript.absorb_ints("p2_k", [k_comm, p2c.num_polys, p2c.num_mask_vars])
@@ -2062,6 +2217,10 @@ def _verify_gkr_batched(
 
     # Phase 3 replay
     deferred_claims_by_k: dict[int, list[tuple[str, Any, list[int | FP4], int | FP4]]] = defaultdict(list)
+
+    def add_ind_claim(w_name: str, pt: Sequence[int | FP4], val: int | FP4) -> None:
+        k_c = proof.wire_commitments[w_name].num_vars
+        deferred_claims_by_k[k_c].append(("ind", w_name, _norm_pt(pt, field, ext_field), _norm_elem(val, field, ext_field)))
 
     def add_p1_claim(pk: str, pt: Sequence[int | FP4], val: int | FP4) -> None:
         k_c, c_idx = p1_poly_loc[pk]
@@ -2080,7 +2239,11 @@ def _verify_gkr_batched(
     for out_w in circuit.output_wires:
         num_vars_out = int(np.prod(proof.wire_padded_shapes[out_w])).bit_length() - 1
         r_init = _e_squeeze(transcript, num_vars_out, f"init_out_chal_{out_w}", ext_field)
-        v_init = _e_eval_small_scalar(pub_tables[out_w], r_init, field, ext_field)
+        if proof.private_outputs:
+            v_init = _norm_elem(proof.private_output_evals[out_w], field, ext_field)
+            _e_absorb(transcript, f"priv_out_eval_{out_w}", [v_init], ext_field)
+        else:
+            v_init = _e_eval_small_scalar(pub_tables[out_w], r_init, field, ext_field)
         claims[out_w].append((r_init, v_init))
 
     if len(proof.gate_proofs) != len(circuit.gates):
@@ -2094,12 +2257,28 @@ def _verify_gkr_batched(
         num_vars_out = int(np.prod(proof.wire_padded_shapes[out_w])).bit_length() - 1
 
         if out_w in output_set:
-            if not out_claims or g_proof.extra_claim_evals:
+            if not out_claims:
                 return False
-            for pt, val in out_claims:
-                ev = _e_eval_small_scalar(pub_tables[out_w], pt, field, ext_field)
-                if _norm_elem(ev, field, ext_field) != _norm_elem(val, field, ext_field):
+            if proof.private_outputs:
+                if len(out_claims) > 1:
+                    if len(g_proof.extra_claim_evals) != len(out_claims):
+                        return False
+                    e_norm = [_norm_elem(x, field, ext_field) for x in g_proof.extra_claim_evals]
+                    for (_, val), ev in zip(out_claims, e_norm):
+                        if _norm_elem(val, field, ext_field) != ev:
+                            return False
+                    _e_absorb(transcript, f"priv_out_claims_{gate.gate_id}", e_norm, ext_field)
+                elif g_proof.extra_claim_evals:
                     return False
+                for pt, val in out_claims:
+                    add_ind_claim(out_w, pt, val)
+            else:
+                if g_proof.extra_claim_evals:
+                    return False
+                for pt, val in out_claims:
+                    ev = _e_eval_small_scalar(pub_tables[out_w], pt, field, ext_field)
+                    if _norm_elem(ev, field, ext_field) != _norm_elem(val, field, ext_field):
+                        return False
             r_out, v_out = out_claims[0]
         elif f"w:{out_w}" in p1_poly_loc:
             if out_claims:
@@ -2159,12 +2338,15 @@ def _verify_gkr_batched(
             batched=True,
             add_p1_claim=add_p1_claim,
             add_p2_h_claims=add_p2_h_claims,
+            add_ind_claim=add_ind_claim,
             num_queries=num_queries,
             interpret=interpret,
         ):
             return False
 
     allowed_leaves = set(circuit.input_wires) | set(circuit.weight_wires)
+    if proof.private_outputs:
+        allowed_leaves |= set(circuit.output_wires)
     if not set(claims.keys()).issubset(allowed_leaves):
         return False
 
@@ -2218,6 +2400,8 @@ def _verify_gkr_batched(
             (key_to_u[(kind, pid)], pt, val) for kind, pid, pt, val in bucket
         ]
         b_prf = proof.batched_openings[k_comm]
+        if b_prf.blowup_factor != proof.blowup_factor:
+            return False
         if not verify_multilinear_batch(
             tree_roots=tree_roots,
             poly_tree_map=poly_tree_map,
@@ -2228,6 +2412,7 @@ def _verify_gkr_batched(
             field=field,
             ext_field=ext_field,
             interpret=interpret,
+            pow_bits=proof.pow_bits,
         ):
             return False
 
@@ -2398,6 +2583,7 @@ def _verify_gate_backward_step(
     add_p2_h_claims: Any,
     num_queries: int,
     interpret: bool | None,
+    add_ind_claim: Any = None,
 ) -> bool:
     """Shared backward verifier step for all 13 circuit gate operations."""
     if gate.op == "matmul":
@@ -2655,11 +2841,14 @@ def _verify_gate_backward_step(
             )
             if not ok_y:
                 return False
-            if out_w in output_set:
-                pub_y_ev = _e_eval_small_scalar(pub_tables[out_w], dlp_y.sc_point, field, ext_field)
-                if _norm_elem(pub_y_ev, field, ext_field) != _norm_elem(dlp_y.val_evals_at_sc[0], field, ext_field):
-                    return False
-            add_p1_claim(f"w:{out_w}", dlp_y.sc_point, dlp_y.val_evals_at_sc[0])
+            if out_w in output_set and proof.private_outputs:
+                add_ind_claim(out_w, dlp_y.sc_point, dlp_y.val_evals_at_sc[0])
+            else:
+                if out_w in output_set:
+                    pub_y_ev = _e_eval_small_scalar(pub_tables[out_w], dlp_y.sc_point, field, ext_field)
+                    if _norm_elem(pub_y_ev, field, ext_field) != _norm_elem(dlp_y.val_evals_at_sc[0], field, ext_field):
+                        return False
+                add_p1_claim(f"w:{out_w}", dlp_y.sc_point, dlp_y.val_evals_at_sc[0])
             add_p2_h_claims(lk_y, dlp_y)
 
             rem_r = _norm_elem(g_proof.rem_eval_at_r, field, ext_field)
@@ -2748,10 +2937,13 @@ def _verify_gate_backward_step(
             one_minus_m = _e_sub(_e_one(ext_field), valid_mask_ev, field, ext_field)
             pad_corr = _e_mul(one_minus_m, act_zero, field, ext_field)
 
-            if out_w in output_set:
+            if out_w in output_set and not proof.private_outputs:
                 y_tab_ev = _e_eval_small_scalar(pub_tables[out_w], dlp_act.sc_point, field, ext_field)
                 if _e_add(y_tab_ev, pad_corr, field, ext_field) != y_lookup_sc:
                     return False
+            elif out_w in output_set and proof.private_outputs:
+                y_tab_ev = _e_sub(y_lookup_sc, pad_corr, field, ext_field)
+                add_ind_claim(out_w, dlp_act.sc_point, y_tab_ev)
             else:
                 y_tab_ev = _e_sub(y_lookup_sc, pad_corr, field, ext_field)
                 add_p1_claim(f"w:{out_w}", dlp_act.sc_point, y_tab_ev)

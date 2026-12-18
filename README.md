@@ -1,20 +1,20 @@
-# `zkjax` v0.3: JAX Pallas Zero-Knowledge Proof Framework for Transparent AI
+# `zkjax` v0.4: JAX Pallas Zero-Knowledge Proof Framework for Transparent AI
 
-`zkjax` is a pure-JAX Zero-Knowledge Machine Learning (zkML / Transparent AI) framework built natively on **`jax.experimental.pallas`** and **`jax.make_jaxpr`**. It compiles standard JAX models—from MLPs to Transformer and causal Llama decoder blocks—into layered cryptographic circuits and proves their exact execution with 123.6-bit $\mathbb{F}_{p^4}$ challenges and batched BaseFold commitments.
+`zkjax` is a pure-JAX Zero-Knowledge Machine Learning (zkML / Transparent AI) framework built natively on **`jax.experimental.pallas`** and **`jax.make_jaxpr`**. It compiles standard JAX models—from MLPs to Transformer and causal Llama-3 RoPE/GQA decoder blocks—into layered cryptographic circuits and proves their exact execution with $\mathbb{F}_{p^4}$ challenges, batched BaseFold commitments, configurable PoW-hardened security profiles, and private-boundary streaming chaining.
 
-## What's New in `v0.3.0`
+## What's New in `v0.4.0`
 
-1. **End-to-End $\mathbb{F}_{p^4}$ Extension Challenges**: Full quartic extension arithmetic over BabyBear (`p = 2013265921`, `|F_{p^4}| ≈ 2^123.63`) across Pallas Sumcheck kernels (`pallas_mle_fold_fp4`, `pallas_batch_mle_fold_fp4`, `batch_sumcheck_deg2_round_fp4`), Thaler MatMul Sumcheck, sparse $O(\text{nnz})$ LogUp, GKR claim propagation, and BaseFold PCS — lifting active single-run algebraic soundness from `14.15 bits` to **`106.61–109.56 bits`**.
-2. **1-Pass Interleaved Monomial BaseFold + Batched Multi-Opening (`batched_pcs=True`)**: Shares Sumcheck and FRI folding challenges in one pass (`open_multilinear`, `open_multilinear_batch`) over column-packed Poseidon2 Merkle trees (`commit_multilinear_packed`), compressing a 54-gate Full-ZK Transformer proof from `190 -> 3` PCS openings and `293.15 KB -> 76.85 KB` while speeding up verification **`4.92x`** (`419.09 ms -> 85.17 ms`, **`135.0x`** faster than proving).
-3. **$2Q$-Query Vandermonde ZK Blinding + 124-Bit Salted Leaves**: Combines random vanishing-polynomial LDE blinding (`compute_zk_mask_vars`) with 124-bit CSPRNG Poseidon2 leaf salts under `privacy="full_zk"` and private model weight commitments.
-4. **Compact Versioned Binary Wire Serialization ([serialization.py](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/serialization.py))**: `.to_bytes()` / `.from_bytes()` on `ModelCommitment` (`ZKJM v0.3`) and `ZKReceipt` (`ZKJR v0.3`) with deterministic leaf-digest elision.
-5. **Modern LLM Decoder Blocks (`llama_block`)**: [`causal_attention`](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/tracer/nn.py#L106-L123), [`multi_head_attention`](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/tracer/nn.py#L124-L145), [`swiglu_ffn`](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/tracer/nn.py#L146-L157), and [`llama_block`](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/tracer/nn.py#L158-L176) backed by zero-Sumcheck GKR `slice_cols` and `concat_cols` gates (`0` Sumcheck rounds, `0` PCS openings).
+1. **Production Security Profiles & Fiat–Shamir PoW Grinding ([soundness.py](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/soundness.py), [fiat_shamir.py](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/fiat_shamir.py))**: Named `SECURITY_PROFILES` (`"fast"`, `"standard_80"`, `"production_100"`, `"production_128"`), configurable Reed–Solomon `blowup_factor` (`2..16`), and Blake2b proof-of-work query grinding (`grind_pow` / `verify_pow`). Verifiers enforce `min_soundness_bits` and `expected_security_level` policies directly on `ZKReceipt`s.
+2. **Modern Llama-3 Primitives ([nn.py](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/tracer/nn.py))**: [`apply_rope`](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/tracer/nn.py#L179), [`grouped_query_attention`](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/tracer/nn.py#L202), and [`llama3_block`](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/tracer/nn.py#L261) (Pre-RMSNorm + RoPE + causal Grouped-Query Attention + SwiGLU FFN) compiling cleanly via zero-Sumcheck `slice_cols`/`concat_cols` and quantized public `cos`/`sin` tables.
+3. **Zero-Knowledge Private-Boundary Streaming Chaining ([pipeline.py](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/pipeline.py))**: `VerifiablePipeline` chains multi-stage JAX models layer-by-layer with $O(1)$-stage witness retention (`private_outputs=True`), linking adjacent stages via $2Q$-blinded `MultilinearCommitment` equality (`boundary_mode="private"`) with zero plaintext hidden-activation leakage.
+4. **Confidential AI Safety Audits & Agent Guardrails ([audit.py](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/audit.py))**: `run_confidential_eval` / `verify_audit_bundle` (`AuditBundle`) let model providers prove compliance over red-team prompts without revealing proprietary weights or test inputs, while `GuardrailGate` attests autonomous agent tool-call safety checks.
+5. **Standalone `zkjax` CLI & Wire v4 Codecs ([cli.py](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/cli.py), [serialization.py](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/serialization.py))**: Installable CLI (`zkjax inspect`, `zkjax verify`, `zkjax demo`, `zkjax bench`) plus canonical codecs for `ZKReceipt` (`ZKJR v4`, backward-compatible reading `v3`), `ChainedZKReceipt` (`ZKJCH`), `PipelineCommitment` (`ZKJPC`), and `AuditBundle` (`ZKJAB`).
 
 ## Key Architecture
 
 - **Pallas Cryptographic Kernels (`zkjax.pallas_kernels`)**: Tiled modular `matmul`, radix-2 `ntt`/`intt`/`coset_lde`, Fast Möbius Transform (`pallas_mobius_transform`), Poseidon2 sponge & Merkle tree hashing (`pallas_hash_leaves` + scalar verification paths), and $\mathbb{F}_p$/$\mathbb{F}_{p^4}$ Sumcheck kernels (`CPU interpret`, GPU Triton, TPU Mosaic).
-- **4-Phase Batched GKR + Deferred Sparse LogUp (`zkjax.proofs`)**: Range-checked Euclidean fixed-point `rescale` (`X_raw ≡ S·Y + R (mod p)` with sparse 1D LogUp bounds on $R$ and $Y$), non-zero `act(0)` validity-mask compensation (`exp`, `sigmoid`, `rsqrt`, `reciprocal`, `gelu`, `silu`, `relu`, `tanh`), and `36.4%–47.9%` wire commitment elimination via GKR claim propagation.
-- **Transparent AI API (`zkjax.transparent_ai`)**: `@zkjax.verifiable` decorator (defaulting to `challenge_field="fp4", batched_pcs=True`) exposing `.commit()`, `.prove()`, `.verify()`, and `.to_bytes()`/`.from_bytes()` across `"weights_only"` and `"full_zk"` modes.
+- **4-Phase Batched GKR + Deferred Sparse LogUp (`zkjax.proofs`)**: Range-checked Euclidean fixed-point `rescale` (`X_raw ≡ S·Y + R (mod p)` with sparse 1D LogUp bounds on $R$ and $Y$), non-zero `act(0)` validity-mask compensation, individual private output commitments (`private_outputs=True`), and `36.4%–47.9%` wire commitment elimination via GKR claim propagation.
+- **Transparent AI API (`zkjax.transparent_ai`)**: `@zkjax.verifiable` decorator, `VerifiablePipeline`, and `run_confidential_eval` supporting `"weights_only"` and `"full_zk"` modes, `security_level` profiles, and `.to_bytes()`/`.from_bytes()` wire serialization.
 
 ## Quickstart
 
@@ -23,50 +23,57 @@ import jax
 import jax.numpy as jnp
 import zkjax
 
-@zkjax.verifiable(frac_bits=7, table_bits=12, privacy="full_zk")
-def private_llama(params, tokens):
-    return zkjax.nn.llama_block(params, tokens, num_heads=2)
+@zkjax.verifiable(frac_bits=6, table_bits=12, privacy="full_zk", security_level="standard_80")
+def private_llama3(params, tokens):
+    return zkjax.llama3_block(params, tokens, num_q_heads=2, num_kv_heads=1)
 
-# 1. Commit private weights (2Q Vandermonde blinded + salted Poseidon2)
-prover_state = private_llama.commit(params, tokens)
-public_commitment = prover_state.public_commitment
+# 1. Commit private weights under 80+-bit rate-bound BaseFold + 16-bit PoW profile
+prover_state = private_llama3.commit(params, tokens)
 
-# 2. Run quantized inference on Pallas and generate a non-interactive F_{p^4} proof
-prediction, receipt = private_llama.prove(params, tokens, prover_state=prover_state)
+# 2. Prove quantized inference on Pallas (weights & inputs blinded via 2Q Vandermonde masking)
+prediction, receipt = private_llama3.prove(params, tokens, prover_state=prover_state)
 
-# 3. Serialize for wire transport & verify in ~111 ms
-wire_bytes = receipt.to_bytes()
-comm_bytes = public_commitment.to_bytes()
-report = private_llama.verify(
-    zkjax.ZKReceipt.from_bytes(wire_bytes),
-    model_commitment=zkjax.ModelCommitment.from_bytes(comm_bytes),
+# 3. Verify wire receipt while enforcing >= 80-bit PCS + PoW soundness
+report = private_llama3.verify(
+    zkjax.ZKReceipt.from_bytes(receipt.to_bytes()),
+    model_commitment=zkjax.ModelCommitment.from_bytes(prover_state.public_commitment.to_bytes()),
+    min_soundness_bits=80.0,
 )
 assert report.valid
-print(f"Verified {report.num_gates_verified} gates in {report.verify_time_ms:.2f} ms ({report.active_soundness_bits:.1f}b)")
+print(report.summary())
 ```
 
-## Measured Benchmarks (CPU Pallas `interpret=True`, `Q7.12`, BabyBear)
+## Measured Benchmarks (CPU Pallas `interpret=True`, BabyBear)
 
-| Model | Mode / Protocol | Gates (`Saved Wires`) | PCS Openings (`Claims`) | Proof (`Wire Bytes`) | Warm Verify | Float vs ZK MAE | Active Soundness |
+| Model | Mode / Protocol | Gates (`Saved Wires`) | PCS Openings (`Claims`) | Proof (`Wire Bytes`) | Warm Verify | Float vs ZK MAE | Active Alg Soundness |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **MLP-2L (`2x4->8->4`)** | `weights_only`, v0.3 `FP4` Batched | 8 (`38.5%`) | **4** (`34`) | **16.83 KB** (`17.79 KB`) | **25.13 ms** | `0.00333` | **109.56 bits** |
-| **Gated-Residual (`4x8`, SiLU)** | `full_zk`+`2Q`, v0.3 `FP4` Batched | 8 (`36.4%`) | **2** (`38`) | **21.90 KB** (`22.88 KB`) | **27.57 ms** | `0.00295` | **109.49 bits** |
-| **Self-Attention + RMSNorm (`3x4`)** | `weights_only`, v0.3 `FP4` Batched | 32 (`45.0%`) | **4** (`133`) | **41.81 KB** (`44.20 KB`) | **50.12 ms** | `0.00305` | **107.76 bits** |
-| **Transformer-Block (`4x4`)** *(v0.2 Baseline)* | `full_zk`, Unbatched `FP` | 54 (`42.9%`) | 190 (`190`) | 293.15 KB (`297.04 KB`) | 419.09 ms | `0.00712` | 14.15 bits |
-| **Transformer-Block (`4x4`)** *(v0.3 Upgrade)* | `full_zk`+`2Q`, Batched `FP4`+ZK | 54 (`42.9%`) | **3** (`222`) | **76.85 KB** (`80.75 KB`) | **85.17 ms** | `0.00712` | **107.04 bits** |
-| **Llama-Decoder-Block (`2H Causal+SwiGLU`)** | `full_zk`+`2Q`, Batched `FP4`+ZK | 78 (**`47.9%`**) | **3** (`294`) | **98.63 KB** (`104.18 KB`) | **111.23 ms** | `0.00258` | **106.61 bits** |
+| **MLP-2L (`2x4->8->4`)** | `weights_only`, v0.3 `FP4` Batched | 8 (`38.5%`) | **4** (`34`) | **16.87 KB** (`17.83 KB`) | **38.07 ms** | `0.00333` | **109.56 bits** |
+| **Gated-Residual (`4x8`, SiLU)** | `full_zk`+`2Q`, v0.3 `FP4` Batched | 8 (`36.4%`) | **2** (`38`) | **21.92 KB** (`22.91 KB`) | **63.08 ms** | `0.00295` | **109.49 bits** |
+| **Self-Attention + RMSNorm (`3x4`)** | `weights_only`, v0.3 `FP4` Batched | 32 (`45.0%`) | **4** (`133`) | **41.85 KB** (`44.24 KB`) | **76.46 ms** | `0.00305` | **107.76 bits** |
+| **Transformer-Block (`4x4`)** *(v0.2 Baseline)* | `full_zk`, Unbatched `FP` | 54 (`42.9%`) | 190 (`190`) | 294.82 KB (`298.72 KB`) | 521.56 ms | `0.00712` | 14.15 bits |
+| **Transformer-Block (`4x4`)** *(v0.3 Upgrade)* | `full_zk`+`2Q`, Batched `FP4`+ZK | 54 (`42.9%`) | **3** (`222`) | **76.88 KB** (`80.78 KB`) | **105.98 ms** | `0.00712` | **107.04 bits** |
+| **Llama-Decoder-Block (`2H Causal+SwiGLU`)** | `full_zk`+`2Q`, Batched `FP4`+ZK | 78 (**`47.9%`**) | **3** (`294`) | **98.66 KB** (`104.22 KB`) | **132.57 ms** | `0.00258` | **106.61 bits** |
+| **Llama3-Block (`2Q:1KV GQA+RoPE+SwiGLU`)** | `full_zk`+`2Q`, v0.4 `FP4`+ZK | 113 (`44.1%`) | **4** (`428`) | **123.16 KB** (`130.89 KB`) | **160.45 ms** | `0.00775` | **106.16 bits** |
+| **Chained-2L-Pipeline** | `full_zk` (`private` boundaries) | 5 (`2 stages`) | 1 link checked | **17.79 KB** wire | **26.11 ms** | — | **8.0b rate** (`fast`) |
 
-*(See full mathematical proofs and ablation discussion in [docs/tech_report.md](file:///Users/zhuxiaohu/Projects/zkjax/docs/tech_report.md). Benchmarks use `num_queries=4` for fast CI iteration; configure `num_queries=43..68` and `blowup_factor=8` for >=100-bit PCS query security.)*
+*(See full mathematical proofs in [docs/tech_report.md](file:///Users/zhuxiaohu/Projects/zkjax/docs/tech_report.md). Benchmarks above use `fast` (`blowup=4, num_queries=4, pow=0`) for speed; select `security_level="standard_80"` (`blowup=8, num_queries=24, pow=16` → `88.0b` rate / `52.0b` Johnson) or `"production_100"` / `"production_128"` for deployment.)*
 
-## Running Tests & Demos
+## Running Tests & CLI Demos
 
 ```bash
-# Run all 23 kernel, GKR/BaseFold, security, and v0.3 upgrade tests
+# Run all 30 kernel, GKR/BaseFold, security, Llama-3, pipeline, audit, and CLI tests
 .venv/bin/pytest tests/ -v
 
-# Run end-to-end MLP + Llama-block demo with binary roundtrip & tamper checks
-.venv/bin/python examples/transparent_ai_demo.py
+# Run CLI self-contained demos (optionally saving artifacts with --out)
+.venv/bin/zkjax demo --mode llama3
+.venv/bin/zkjax demo --mode pipeline
+.venv/bin/zkjax demo --mode audit --out audit.zkjax
 
-# Reproduce benchmark suite & v0.2 vs v0.3 Transformer ablation
+# Inspect & independently verify saved binary artifacts
+.venv/bin/zkjax inspect audit.zkjax
+.venv/bin/zkjax verify audit.zkjax
+
+# Run interactive benchmark tables
+.venv/bin/zkjax bench
 .venv/bin/python examples/benchmark_suite.py
 ```

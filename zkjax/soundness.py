@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 import math
+from typing import Any
 
 from zkjax.pcs.fri import (
     BatchedMultilinearOpeningProof,
@@ -11,6 +12,84 @@ from zkjax.pcs.fri import (
 )
 from zkjax.proofs.gkr import GKRCircuitProof, ZKCircuit
 from zkjax.serialization import serialize_gkr_proof
+
+
+@dataclass(frozen=True)
+class SecurityProfile:
+    """Named cryptographic security configuration for `zkjax` commitments & proofs."""
+
+    name: str
+    description: str
+    challenge_field: str
+    blowup_factor: int
+    num_queries: int
+    pow_bits: int
+    zk_blinding: bool
+    batched_pcs: bool
+    target_bits_johnson: int
+    target_bits_rate: int
+
+
+SECURITY_PROFILES: dict[str, SecurityProfile] = {
+    "fast": SecurityProfile(
+        name="fast",
+        description="Fast development & CI profile (4 queries, rate-4, 0-bit PoW, F_{p^4} + ZK).",
+        challenge_field="fp4",
+        blowup_factor=4,
+        num_queries=4,
+        pow_bits=0,
+        zk_blinding=True,
+        batched_pcs=True,
+        target_bits_johnson=4,
+        target_bits_rate=8,
+    ),
+    "standard_80": SecurityProfile(
+        name="standard_80",
+        description="80+-bit rate-bound BaseFold soundness (24 queries, rate-8, 16-bit PoW, F_{p^4} + ZK).",
+        challenge_field="fp4",
+        blowup_factor=8,
+        num_queries=24,
+        pow_bits=16,
+        zk_blinding=True,
+        batched_pcs=True,
+        target_bits_johnson=52,
+        target_bits_rate=88,
+    ),
+    "production_100": SecurityProfile(
+        name="production_100",
+        description="100+-bit rate-bound BaseFold soundness (28 queries, rate-8, 18-bit PoW, F_{p^4} + ZK).",
+        challenge_field="fp4",
+        blowup_factor=8,
+        num_queries=28,
+        pow_bits=18,
+        zk_blinding=True,
+        batched_pcs=True,
+        target_bits_johnson=60,
+        target_bits_rate=102,
+    ),
+    "production_128": SecurityProfile(
+        name="production_128",
+        description="High-security 128+-bit rate-bound / 80-bit Johnson profile (30 queries, rate-16, 20-bit PoW).",
+        challenge_field="fp4",
+        blowup_factor=16,
+        num_queries=30,
+        pow_bits=20,
+        zk_blinding=True,
+        batched_pcs=True,
+        target_bits_johnson=80,
+        target_bits_rate=140,
+    ),
+}
+
+
+def resolve_security_profile(profile: str | SecurityProfile) -> SecurityProfile:
+    """Resolve a profile name or `SecurityProfile` instance."""
+    if isinstance(profile, SecurityProfile):
+        return profile
+    if profile not in SECURITY_PROFILES:
+        valid = ", ".join(sorted(SECURITY_PROFILES.keys()))
+        raise ValueError(f"Unknown security profile {profile!r}. Choose from: {valid}")
+    return SECURITY_PROFILES[profile]
 
 
 @dataclass(frozen=True)
@@ -32,6 +111,24 @@ class SoundnessAnalysis:
     num_eval_claims: int = 0
     num_batched_pcs_openings: int = 0
     zk_blinding_enabled: bool = False
+    blowup_factor: int = 4
+    pow_bits: int = 0
+    total_soundness_bits_rate: float = 0.0
+    total_soundness_bits_johnson: float = 0.0
+    total_soundness_bits: float = 0.0
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    def summary(self) -> str:
+        return (
+            f"Soundness(field={self.challenge_field}, alg={self.active_algebraic_bits:.1f}b, "
+            f"pcs_rate={self.pcs_query_bits_rate:.1f}b, pcs_johnson={self.pcs_query_bits_johnson:.1f}b, "
+            f"blowup={self.blowup_factor}, pow={self.pow_bits}b, "
+            f"total_rate={self.total_soundness_bits_rate:.1f}b, "
+            f"total_johnson={self.total_soundness_bits_johnson:.1f}b, "
+            f"size={self.proof_size_bytes}B)"
+        )
 
 
 def estimate_proof_size_bytes(proof: GKRCircuitProof, modulus: int = 2013265921) -> int:
@@ -43,9 +140,12 @@ def analyze_circuit_soundness(
     circuit: ZKCircuit,
     proof: GKRCircuitProof,
     num_queries: int = 4,
-    blowup_factor: int = 4,
+    blowup_factor: int | None = None,
+    pow_bits: int | None = None,
 ) -> SoundnessAnalysis:
-    """Compute Schwartz-Zippel algebraic soundness and BaseFold query soundness."""
+    """Compute Schwartz-Zippel algebraic soundness and BaseFold + PoW query soundness."""
+    eff_blowup = int(getattr(proof, "blowup_factor", 4)) if blowup_factor is None else int(blowup_factor)
+    eff_pow = int(getattr(proof, "pow_bits", 0)) if pow_bits is None else int(pow_bits)
     p = float(circuit.quant_config.field.modulus)
     table_size = 1 << circuit.quant_config.table_bits
     scale = circuit.quant_config.scale
@@ -133,8 +233,10 @@ def analyze_circuit_soundness(
     bits_fp4 = max(0.0, -math.log2(min(1.0, alg_numerator / (p**4))))
 
     active_bits = bits_fp4 if proof.challenge_field == "fp4" else bits_fp
-    pcs_bits_johnson = float(num_queries) * 0.5 * math.log2(float(blowup_factor))
-    pcs_bits_rate = float(num_queries) * math.log2(float(blowup_factor))
+    pcs_bits_johnson = float(num_queries) * 0.5 * math.log2(float(eff_blowup)) + float(eff_pow)
+    pcs_bits_rate = float(num_queries) * math.log2(float(eff_blowup)) + float(eff_pow)
+    total_rate = min(active_bits, pcs_bits_rate)
+    total_johnson = min(active_bits, pcs_bits_johnson)
 
     committed_count = (
         len(proof.wire_commitments)
@@ -160,4 +262,9 @@ def analyze_circuit_soundness(
         num_eval_claims=num_eval_claims,
         num_batched_pcs_openings=len(proof.batched_openings),
         zk_blinding_enabled=proof.zk_blinding,
+        blowup_factor=eff_blowup,
+        pow_bits=eff_pow,
+        total_soundness_bits_rate=round(total_rate, 2),
+        total_soundness_bits_johnson=round(total_johnson, 2),
+        total_soundness_bits=round(total_johnson, 2),
     )

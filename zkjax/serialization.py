@@ -27,9 +27,14 @@ from zkjax.proofs.sumcheck import (
 from zkjax.quantization import QuantConfig
 
 _WIRE_MAGIC_CIRCUIT = b"ZKJC\x00\x03"
-_WIRE_MAGIC_PROOF = b"ZKJP\x00\x03"
+_WIRE_MAGIC_PROOF = b"ZKJP\x00\x04"
+_WIRE_MAGIC_PROOF_V3 = b"ZKJP\x00\x03"
 _WIRE_MAGIC_MODEL = b"ZKJM\x00\x03"
-_WIRE_MAGIC_RECEIPT = b"ZKJR\x00\x03"
+_WIRE_MAGIC_RECEIPT = b"ZKJR\x00\x04"
+_WIRE_MAGIC_RECEIPT_V3 = b"ZKJR\x00\x03"
+_WIRE_MAGIC_PIPELINE_COMMIT = b"ZKJPC\x04"
+_WIRE_MAGIC_CHAINED_RECEIPT = b"ZKJCH\x04"
+_WIRE_MAGIC_AUDIT_BUNDLE = b"ZKJAB\x04"
 
 
 def _field_from_spec(name: str, modulus: int) -> PrimeField:
@@ -352,9 +357,11 @@ def _write_ml_opening(w: _BinWriter, op: MultilinearOpeningProof) -> None:
         w.u16(len(tr))
         for m in tr:
             _write_merkle_opening(w, m)
+    w.u8(op.pow_bits)
+    w.u64(op.pow_nonce)
 
 
-def _read_ml_opening(r: _BinReader) -> MultilinearOpeningProof:
+def _read_ml_opening(r: _BinReader, wire_version: int = 4) -> MultilinearOpeningProof:
     is_fp4 = r.bool()
     pt = r.eval_list(is_fp4)
     ev = r.eval_val(is_fp4)
@@ -370,6 +377,8 @@ def _read_ml_opening(r: _BinReader) -> MultilinearOpeningProof:
     for _ in range(nq):
         nt = r.u16()
         q_ops.append([_read_merkle_opening(r) for _ in range(nt)])
+    pow_bits = r.u8() if wire_version >= 4 else 0
+    pow_nonce = r.u64() if wire_version >= 4 else 0
     return MultilinearOpeningProof(
         point=pt,
         evaluation=ev,
@@ -380,6 +389,8 @@ def _read_ml_opening(r: _BinReader) -> MultilinearOpeningProof:
         degree_bound=deg,
         blowup_factor=blow,
         challenge_field="fp4" if is_fp4 else "fp",
+        pow_bits=pow_bits,
+        pow_nonce=pow_nonce,
     )
 
 
@@ -416,9 +427,11 @@ def _write_batched_opening(w: _BinWriter, b: BatchedMultilinearOpeningProof) -> 
         w.u16(len(q_sub))
         for m in q_sub:
             _write_merkle_opening(w, m)
+    w.u8(b.pow_bits)
+    w.u64(b.pow_nonce)
 
 
-def _read_batched_opening(r: _BinReader) -> BatchedMultilinearOpeningProof:
+def _read_batched_opening(r: _BinReader, wire_version: int = 4) -> BatchedMultilinearOpeningProof:
     nv = r.u8()
     blow = r.u16()
     dom = r.u32()
@@ -443,6 +456,8 @@ def _read_batched_opening(r: _BinReader) -> BatchedMultilinearOpeningProof:
     for _ in range(nfl):
         ns = r.u16()
         fl_ops.append([_read_merkle_opening(r) for _ in range(ns)])
+    pow_bits = r.u8() if wire_version >= 4 else 0
+    pow_nonce = r.u64() if wire_version >= 4 else 0
     return BatchedMultilinearOpeningProof(
         num_vars=nv,
         blowup_factor=blow,
@@ -457,6 +472,8 @@ def _read_batched_opening(r: _BinReader) -> BatchedMultilinearOpeningProof:
         final_constant=fc,
         layer0_tree_openings=l0_ops,
         folded_layer_openings=fl_ops,
+        pow_bits=pow_bits,
+        pow_nonce=pow_nonce,
     )
 
 
@@ -729,6 +746,14 @@ def _write_gkr_into(w: _BinWriter, proof: GKRCircuitProof) -> None:
         for op in ops:
             _write_ml_opening(w, op)
 
+    w.u16(proof.blowup_factor)
+    w.u8(proof.pow_bits)
+    w.bool(proof.private_outputs)
+    w.u16(len(proof.private_output_evals))
+    for wk in sorted(proof.private_output_evals.keys()):
+        w.text(wk)
+        w.eval_val(proof.private_output_evals[wk], is_fp4)
+
 
 def _write_range_proof(w: _BinWriter, rp: LogUpRangeProof) -> None:
     w.i64(rp.low)
@@ -744,7 +769,7 @@ def _write_range_proof(w: _BinWriter, rp: LogUpRangeProof) -> None:
     w.eval_list(rp.sc_point, False)
 
 
-def _read_range_proof(r: _BinReader) -> LogUpRangeProof:
+def _read_range_proof(r: _BinReader, wire_version: int = 4) -> LogUpRangeProof:
     low = r.i64()
     high = r.i64()
     pad_sz = r.u32()
@@ -752,8 +777,8 @@ def _read_range_proof(r: _BinReader) -> LogUpRangeProof:
     h_comm = _read_ml_commitment(r)
     w_sum = r.eval_val(False)
     sc3 = _read_sc3(r)
-    h_sc = _read_ml_opening(r)
-    h_half = _read_ml_opening(r)
+    h_sc = _read_ml_opening(r, wire_version=wire_version)
+    h_half = _read_ml_opening(r, wire_version=wire_version)
     v_sc = r.eval_val(False)
     sc_pt = r.eval_list(False)
     return LogUpRangeProof(
@@ -771,7 +796,7 @@ def _read_range_proof(r: _BinReader) -> LogUpRangeProof:
     )
 
 
-def _read_gkr_from(r: _BinReader) -> GKRCircuitProof:
+def _read_gkr_from(r: _BinReader, wire_version: int = 4) -> GKRCircuitProof:
     c_hash = r.raw_bytes()
     is_fp4 = r.bool()
     batched_pcs = r.bool()
@@ -805,7 +830,7 @@ def _read_gkr_from(r: _BinReader) -> GKRCircuitProof:
     dlps = {r.text(): _read_deferred_logup(r, is_fp4) for _ in range(n_dlp)}
 
     n_bo = r.u32()
-    batch_ops = {r.u8(): _read_batched_opening(r) for _ in range(n_bo)}
+    batch_ops = {r.u8(): _read_batched_opening(r, wire_version=wire_version) for _ in range(n_bo)}
 
     n_gp = r.u32()
     gate_proofs: list[GateProof] = []
@@ -846,9 +871,9 @@ def _read_gkr_from(r: _BinReader) -> GKRCircuitProof:
         rem_r = r.eval_val(is_fp4) if r.bool() else None
 
         n_co = r.u16()
-        c_ops = [_read_ml_opening(r) for _ in range(n_co)]
+        c_ops = [_read_ml_opening(r, wire_version=wire_version) for _ in range(n_co)]
         n_wo = r.u16()
-        w_ops = {r.text(): _read_ml_opening(r) for _ in range(n_wo)}
+        w_ops = {r.text(): _read_ml_opening(r, wire_version=wire_version) for _ in range(n_wo)}
 
         act_prf = None
         if r.bool():
@@ -859,8 +884,8 @@ def _read_gkr_from(r: _BinReader) -> GKRCircuitProof:
             a_hc = _read_ml_commitment(r)
             a_ws = r.eval_val(False)
             a_sc = _read_sc3(r)
-            a_hsc = _read_ml_opening(r)
-            a_hh = _read_ml_opening(r)
+            a_hsc = _read_ml_opening(r, wire_version=wire_version)
+            a_hh = _read_ml_opening(r, wire_version=wire_version)
             a_x = r.eval_val(False)
             a_y = r.eval_val(False)
             a_pt = r.eval_list(False)
@@ -880,8 +905,8 @@ def _read_gkr_from(r: _BinReader) -> GKRCircuitProof:
             )
 
         rem_comm = _read_ml_commitment(r) if r.bool() else None
-        rem_rp = _read_range_proof(r) if r.bool() else None
-        y_rp = _read_range_proof(r) if r.bool() else None
+        rem_rp = _read_range_proof(r, wire_version=wire_version) if r.bool() else None
+        y_rp = _read_range_proof(r, wire_version=wire_version) if r.bool() else None
         gate_proofs.append(
             GateProof(
                 gate_id=gid,
@@ -905,7 +930,22 @@ def _read_gkr_from(r: _BinReader) -> GKRCircuitProof:
         )
 
     n_lo = r.u32()
-    leaf_ops = {r.text(): [_read_ml_opening(r) for _ in range(r.u16())] for _ in range(n_lo)}
+    leaf_ops = {
+        r.text(): [_read_ml_opening(r, wire_version=wire_version) for _ in range(r.u16())]
+        for _ in range(n_lo)
+    }
+
+    if wire_version >= 4:
+        blowup_factor = r.u16()
+        pow_bits = r.u8()
+        private_outputs = r.bool()
+        n_po_ev = r.u16()
+        private_output_evals = {r.text(): r.eval_val(is_fp4) for _ in range(n_po_ev)}
+    else:
+        blowup_factor = 4
+        pow_bits = 0
+        private_outputs = False
+        private_output_evals = {}
 
     return GKRCircuitProof(
         circuit_hash=c_hash,
@@ -922,6 +962,10 @@ def _read_gkr_from(r: _BinReader) -> GKRCircuitProof:
         phase2_packed_commitments=p2_comms,
         deferred_logup_proofs=dlps,
         batched_openings=batch_ops,
+        blowup_factor=blowup_factor,
+        pow_bits=pow_bits,
+        private_outputs=private_outputs,
+        private_output_evals=private_output_evals,
     )
 
 
@@ -938,13 +982,14 @@ def serialize_gkr_proof(
 
 def deserialize_gkr_proof(data: bytes) -> GKRCircuitProof:
     """Deserialize a binary `GKRCircuitProof` with strict magic & bounds checking."""
-    if len(data) < 14 or data[:6] != _WIRE_MAGIC_PROOF:
+    if len(data) < 14 or data[:6] not in (_WIRE_MAGIC_PROOF, _WIRE_MAGIC_PROOF_V3):
         raise ValueError("Invalid zkjax GKR proof wire header.")
+    wire_version = 4 if data[:6] == _WIRE_MAGIC_PROOF else 3
     r = _BinReader(data[6:])
     modulus = r.u64()
     r.modulus = modulus
     r.small = modulus < (1 << 32)
-    prf = _read_gkr_from(r)
+    prf = _read_gkr_from(r, wire_version=wire_version)
     if r.pos != len(r.mv):
         raise ValueError("Trailing bytes detected after deserializing GKR proof.")
     return prf
@@ -1030,8 +1075,9 @@ def deserialize_receipt(data: bytes) -> Any:
     """Deserialize a standalone `ZKReceipt` from binary wire bytes."""
     from zkjax.transparent_ai import ZKReceipt
 
-    if len(data) < 10 or data[:6] != _WIRE_MAGIC_RECEIPT:
+    if len(data) < 10 or data[:6] not in (_WIRE_MAGIC_RECEIPT, _WIRE_MAGIC_RECEIPT_V3):
         raise ValueError("Invalid zkjax ZKReceipt wire header.")
+    wire_version = 4 if data[:6] == _WIRE_MAGIC_RECEIPT else 3
     r = _BinReader(data[6:])
     mc_bytes = r.raw_bytes()
     mc = deserialize_model_commitment(mc_bytes)
@@ -1041,7 +1087,7 @@ def deserialize_receipt(data: bytes) -> Any:
 
     privacy_mode = r.text()
     prove_time_ms = r.f64()
-    gkr_proof = _read_gkr_from(r)
+    gkr_proof = _read_gkr_from(r, wire_version=wire_version)
 
     n_dq = r.u16()
     dq_outs: list[np.ndarray] = []
@@ -1079,3 +1125,287 @@ def deserialize_receipt(data: bytes) -> Any:
         public_inputs_quantized=pub_in,
         prove_time_ms=prove_time_ms,
     )
+
+
+def serialize_pipeline_commitment(comm: Any) -> bytes:
+    """Serialize a `PipelineCommitment` into standalone binary wire bytes."""
+    modulus = comm.quant_config.field.modulus
+    w = _BinWriter(modulus=modulus)
+    w.buf.extend(_WIRE_MAGIC_PIPELINE_COMMIT)
+    w.text(comm.pipeline_root)
+    w.u64(comm.total_parameters)
+    w.text(comm.quant_config.field.name)
+    w.u64(modulus)
+    w.u8(comm.quant_config.frac_bits)
+    w.u8(comm.quant_config.table_bits)
+    w.bool(comm.security_profile is not None)
+    if comm.security_profile is not None:
+        w.text(comm.security_profile)
+    w.u16(len(comm.stage_names))
+    for s_name, s_comm in zip(comm.stage_names, comm.stage_commitments):
+        w.text(s_name)
+        w.raw_bytes(serialize_model_commitment(s_comm))
+    return bytes(w.buf)
+
+
+def deserialize_pipeline_commitment(data: bytes) -> Any:
+    """Deserialize a `PipelineCommitment` from binary wire bytes."""
+    from zkjax.pipeline import PipelineCommitment
+
+    if len(data) < 10 or data[:6] != _WIRE_MAGIC_PIPELINE_COMMIT:
+        raise ValueError("Invalid zkjax PipelineCommitment wire header.")
+    r = _BinReader(data[6:])
+    p_root = r.text()
+    tot_params = r.u64()
+    fname = r.text()
+    fmod = r.u64()
+    field = _field_from_spec(fname, fmod)
+    frac_bits = r.u8()
+    table_bits = r.u8()
+    qcfg = QuantConfig(frac_bits=frac_bits, table_bits=table_bits, field=field)
+    sec_prof = r.text() if r.bool() else None
+    n_stages = r.u16()
+    s_names: list[str] = []
+    s_comms: list[Any] = []
+    for _ in range(n_stages):
+        s_names.append(r.text())
+        s_comms.append(deserialize_model_commitment(r.raw_bytes()))
+    if r.pos != len(r.mv):
+        raise ValueError("Trailing bytes after PipelineCommitment.")
+    return PipelineCommitment(
+        pipeline_root=p_root,
+        stage_names=s_names,
+        stage_commitments=s_comms,
+        quant_config=qcfg,
+        total_parameters=tot_params,
+        security_profile=sec_prof,
+    )
+
+
+def serialize_chained_receipt(receipt: Any) -> bytes:
+    """Serialize a `ChainedZKReceipt` into standalone binary wire bytes."""
+    modulus = receipt.pipeline_commitment.quant_config.field.modulus
+    w = _BinWriter(modulus=modulus)
+    w.buf.extend(_WIRE_MAGIC_CHAINED_RECEIPT)
+    w.raw_bytes(serialize_pipeline_commitment(receipt.pipeline_commitment))
+    w.text(receipt.boundary_mode)
+    w.text(receipt.privacy_mode)
+    w.f64(receipt.total_prove_time_ms)
+    w.u16(len(receipt.stage_receipts))
+    for sr, tm in zip(receipt.stage_receipts, receipt.stage_prove_times_ms):
+        w.f64(tm)
+        w.raw_bytes(serialize_receipt(sr))
+    w.u16(len(receipt.final_outputs))
+    for arr in receipt.final_outputs:
+        np_arr = np.asarray(arr)
+        w.text(np_arr.dtype.str)
+        w.shape(tuple(np_arr.shape))
+        w.raw_bytes(np_arr.tobytes())
+    return bytes(w.buf)
+
+
+def deserialize_chained_receipt(data: bytes) -> Any:
+    """Deserialize a `ChainedZKReceipt` from binary wire bytes."""
+    from zkjax.pipeline import ChainedZKReceipt
+
+    if len(data) < 10 or data[:6] != _WIRE_MAGIC_CHAINED_RECEIPT:
+        raise ValueError("Invalid zkjax ChainedZKReceipt wire header.")
+    r = _BinReader(data[6:])
+    p_comm = deserialize_pipeline_commitment(r.raw_bytes())
+    b_mode = r.text()
+    priv_mode = r.text()
+    tot_ms = r.f64()
+    n_stages = r.u16()
+    s_recs: list[Any] = []
+    s_times: list[float] = []
+    for _ in range(n_stages):
+        s_times.append(r.f64())
+        s_recs.append(deserialize_receipt(r.raw_bytes()))
+    n_outs = r.u16()
+    final_outs: list[np.ndarray] = []
+    for _ in range(n_outs):
+        dt = np.dtype(r.text())
+        sh = r.shape()
+        raw = r.raw_bytes()
+        expected_bytes = int(np.prod(sh)) * dt.itemsize
+        if len(raw) != expected_bytes:
+            raise ValueError("Corrupted final output array length in ChainedZKReceipt.")
+        final_outs.append(np.frombuffer(raw, dtype=dt).reshape(sh).copy())
+    if r.pos != len(r.mv):
+        raise ValueError("Trailing bytes after ChainedZKReceipt.")
+    return ChainedZKReceipt(
+        pipeline_commitment=p_comm,
+        stage_receipts=s_recs,
+        boundary_mode=b_mode,
+        privacy_mode=priv_mode,
+        final_outputs=final_outs,
+        stage_prove_times_ms=s_times,
+        total_prove_time_ms=tot_ms,
+    )
+
+
+def serialize_audit_bundle(bundle: Any) -> bytes:
+    """Serialize an `AuditBundle` into portable binary wire bytes."""
+    modulus = (
+        bundle.cases[0].receipt.model_commitment.quant_config.field.modulus
+        if bundle.cases
+        else BABYBEAR.modulus
+    )
+    w = _BinWriter(modulus=modulus)
+    w.buf.extend(_WIRE_MAGIC_AUDIT_BUNDLE)
+    w.text(bundle.audit_id)
+    w.text(bundle.model_root)
+    w.text(bundle.policy_name)
+    w.f64(bundle.threshold)
+    w.text(bundle.comparator)
+    w.u32(bundle.pass_count)
+    w.u32(bundle.total_cases)
+    w.bool(bundle.passed_all)
+    w.text(bundle.bundle_digest)
+    w.u32(len(bundle.cases))
+    for c in bundle.cases:
+        w.text(c.case_id)
+        w.text(c.prompt_sha256)
+        w.f64(c.output_score)
+        w.bool(c.passed)
+        w.raw_bytes(serialize_receipt(c.receipt))
+    return bytes(w.buf)
+
+
+def deserialize_audit_bundle(data: bytes) -> Any:
+    """Deserialize an `AuditBundle` from binary wire bytes."""
+    from zkjax.audit import AuditBundle, AuditCaseResult
+
+    if len(data) < 10 or data[:6] != _WIRE_MAGIC_AUDIT_BUNDLE:
+        raise ValueError("Invalid zkjax AuditBundle wire header.")
+    r = _BinReader(data[6:])
+    audit_id = r.text()
+    model_root = r.text()
+    policy_name = r.text()
+    threshold = r.f64()
+    comparator = r.text()
+    pass_count = r.u32()
+    total_cases = r.u32()
+    passed_all = r.bool()
+    bundle_digest = r.text()
+    n_cases = r.u32()
+    cases: list[AuditCaseResult] = []
+    for _ in range(n_cases):
+        cid = r.text()
+        psha = r.text()
+        score = r.f64()
+        passed = r.bool()
+        rec = deserialize_receipt(r.raw_bytes())
+        cases.append(
+            AuditCaseResult(
+                case_id=cid,
+                prompt_sha256=psha,
+                receipt=rec,
+                output_score=score,
+                passed=passed,
+            )
+        )
+    if r.pos != len(r.mv):
+        raise ValueError("Trailing bytes after AuditBundle.")
+    return AuditBundle(
+        audit_id=audit_id,
+        model_root=model_root,
+        policy_name=policy_name,
+        threshold=threshold,
+        comparator=comparator,
+        pass_count=pass_count,
+        total_cases=total_cases,
+        passed_all=passed_all,
+        cases=cases,
+        bundle_digest=bundle_digest,
+    )
+
+
+def inspect_wire_bytes(data: bytes) -> dict[str, Any]:
+    """Inspect any `zkjax` wire artifact and return structured metadata."""
+    if len(data) < 6:
+        raise ValueError("Payload too short to be a zkjax binary artifact.")
+    magic = data[:6]
+    if magic == _WIRE_MAGIC_MODEL:
+        mc = deserialize_model_commitment(data)
+        return {
+            "artifact_type": "ModelCommitment",
+            "wire_version": 3,
+            "size_bytes": len(data),
+            "model_root": mc.model_root,
+            "num_parameters": mc.num_parameters,
+            "num_gates": len(mc.circuit.gates),
+            "field": mc.quant_config.field.name,
+        }
+    if magic in (_WIRE_MAGIC_PROOF, _WIRE_MAGIC_PROOF_V3):
+        prf = deserialize_gkr_proof(data)
+        return {
+            "artifact_type": "GKRCircuitProof",
+            "wire_version": 4 if magic == _WIRE_MAGIC_PROOF else 3,
+            "size_bytes": len(data),
+            "circuit_hash": prf.circuit_hash.hex(),
+            "num_gates": len(prf.gate_proofs),
+            "challenge_field": prf.challenge_field,
+            "blowup_factor": prf.blowup_factor,
+            "pow_bits": prf.pow_bits,
+            "zk_blinding": prf.zk_blinding,
+            "private_outputs": prf.private_outputs,
+        }
+    if magic in (_WIRE_MAGIC_RECEIPT, _WIRE_MAGIC_RECEIPT_V3):
+        rec = deserialize_receipt(data)
+        return {
+            "artifact_type": "ZKReceipt",
+            "wire_version": 4 if magic == _WIRE_MAGIC_RECEIPT else 3,
+            "size_bytes": len(data),
+            "model_root": rec.model_commitment.model_root,
+            "num_parameters": rec.model_commitment.num_parameters,
+            "num_gates": len(rec.model_commitment.circuit.gates),
+            "privacy_mode": rec.privacy_mode,
+            "challenge_field": rec.gkr_proof.challenge_field,
+            "blowup_factor": rec.gkr_proof.blowup_factor,
+            "pow_bits": rec.gkr_proof.pow_bits,
+            "zk_blinding": rec.gkr_proof.zk_blinding,
+            "private_outputs": rec.gkr_proof.private_outputs,
+            "prove_time_ms": round(rec.prove_time_ms, 2),
+        }
+    if magic == _WIRE_MAGIC_PIPELINE_COMMIT:
+        pc = deserialize_pipeline_commitment(data)
+        return {
+            "artifact_type": "PipelineCommitment",
+            "wire_version": 4,
+            "size_bytes": len(data),
+            "pipeline_root": pc.pipeline_root,
+            "stage_names": pc.stage_names,
+            "total_parameters": pc.total_parameters,
+            "security_profile": pc.security_profile,
+        }
+    if magic == _WIRE_MAGIC_CHAINED_RECEIPT:
+        cr = deserialize_chained_receipt(data)
+        return {
+            "artifact_type": "ChainedZKReceipt",
+            "wire_version": 4,
+            "size_bytes": len(data),
+            "pipeline_root": cr.pipeline_commitment.pipeline_root,
+            "stage_names": cr.pipeline_commitment.stage_names,
+            "num_stages": len(cr.stage_receipts),
+            "boundary_mode": cr.boundary_mode,
+            "privacy_mode": cr.privacy_mode,
+            "total_prove_time_ms": round(cr.total_prove_time_ms, 2),
+        }
+    if magic == _WIRE_MAGIC_AUDIT_BUNDLE:
+        ab = deserialize_audit_bundle(data)
+        return {
+            "artifact_type": "AuditBundle",
+            "wire_version": 4,
+            "size_bytes": len(data),
+            "audit_id": ab.audit_id,
+            "model_root": ab.model_root,
+            "policy_name": ab.policy_name,
+            "comparator": ab.comparator,
+            "threshold": ab.threshold,
+            "pass_count": ab.pass_count,
+            "total_cases": ab.total_cases,
+            "passed_all": ab.passed_all,
+            "bundle_digest": ab.bundle_digest,
+        }
+    raise ValueError(f"Unrecognized zkjax wire magic header: {magic!r}")

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "zkjax"
-version = "0.3.0"
+version = "0.4.0"
 description = "JAX Pallas-accelerated Zero-Knowledge Proof Framework for Transparent AI (zkML)"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -22,6 +22,9 @@ dependencies = [
 dev = [
     "pytest>=8.0.0",
 ]
+
+[project.scripts]
+zkjax = "zkjax.cli:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

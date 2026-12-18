@@ -425,6 +425,8 @@ class MultilinearOpeningProof:
     degree_bound: int
     blowup_factor: int
     challenge_field: str = "fp"
+    pow_bits: int = 0
+    pow_nonce: int = 0
 
 
 @dataclass
@@ -646,6 +648,11 @@ def _verify_basefold_folding_layers(
     return True, expected4
 
 
+def _validate_blowup_factor(blowup_factor: int) -> None:
+    if blowup_factor < 2 or (blowup_factor & (blowup_factor - 1)) != 0:
+        raise ValueError(f"blowup_factor must be a power of 2 >= 2, got {blowup_factor}")
+
+
 def commit_multilinear(
     tensor: jax.Array,
     blowup_factor: int = 4,
@@ -656,6 +663,7 @@ def commit_multilinear(
     num_queries: int = 4,
 ) -> CommittedTensorState:
     """Commit to a tensor via Unified Monomial-Basis BaseFold (with optional 2Q-query ZK blinding)."""
+    _validate_blowup_factor(blowup_factor)
     orig_shape = tuple(tensor.shape)
     table, data_vars = pad_to_hypercube(tensor, field=field)
     num_mask_vars = 0
@@ -701,6 +709,7 @@ def open_multilinear(
     field: PrimeField = BABYBEAR,
     ext_field: QuarticExtensionField | None = None,
     interpret: bool | None = None,
+    pow_bits: int = 0,
 ) -> MultilinearOpeningProof:
     """Prove `~W(point) = v` via 1-pass Interleaved Monomial BaseFold over F_p or F_{p^4}."""
     k_total = state.commitment.num_vars
@@ -798,6 +807,7 @@ def open_multilinear(
         transcript.absorb_fp4("bf_final_const", [final_const])
 
     half_n0 = state.commitment.fri_commitment.domain_size // 2
+    pow_nonce = transcript.grind_pow(pow_bits, label="pcs_query")
     query_indices = transcript.squeeze_query_indices(
         num_queries, half_n0, label="bf_query"
     )
@@ -824,6 +834,8 @@ def open_multilinear(
         degree_bound=state.commitment.fri_commitment.degree_bound,
         blowup_factor=state.commitment.fri_commitment.blowup_factor,
         challenge_field="fp" if ext_field is None else "fp4",
+        pow_bits=pow_bits,
+        pow_nonce=pow_nonce,
     )
 
 
@@ -948,11 +960,15 @@ def verify_multilinear_opening(
     field: PrimeField = BABYBEAR,
     ext_field: QuarticExtensionField | None = None,
     interpret: bool | None = None,
+    pow_bits: int | None = None,
 ) -> bool:
     """Verify a 1-pass Interleaved BaseFold `MultilinearOpeningProof`."""
     expected_mode = "fp" if ext_field is None else "fp4"
     if proof.challenge_field != expected_mode:
         return False
+    if pow_bits is not None and proof.pow_bits != pow_bits:
+        return False
+    eff_pow = proof.pow_bits if pow_bits is None else pow_bits
 
     k_total = commitment.num_vars
     k_data = commitment.data_num_vars
@@ -1018,6 +1034,8 @@ def verify_multilinear_opening(
         return False
 
     half_n0 = commitment.fri_commitment.domain_size // 2
+    if not transcript.verify_pow(proof.pow_nonce, eff_pow, label="pcs_query"):
+        return False
     expected_queries = transcript.squeeze_query_indices(
         num_queries, half_n0, label="bf_query"
     )
@@ -1088,6 +1106,8 @@ class BatchedMultilinearOpeningProof:
     final_constant: int | FP4
     layer0_tree_openings: list[list[MerkleOpening]]  # [query_idx][unique_tree_idx]
     folded_layer_openings: list[list[MerkleOpening]]  # [query_idx][layer s-1]
+    pow_bits: int = 0
+    pow_nonce: int = 0
 
 
 def commit_multilinear_packed(
@@ -1108,6 +1128,7 @@ def commit_multilinear_packed(
     """
     if not tables:
         raise ValueError("`tables` must be non-empty.")
+    _validate_blowup_factor(blowup_factor)
 
     raw_tables: list[tuple[jax.Array, int]] = []
     max_data_vars = 0
@@ -1227,6 +1248,7 @@ def open_multilinear_batch(
     ext_field: QuarticExtensionField | None = None,
     interpret: bool | None = None,
     zk_seed: int | None = None,
+    pow_bits: int = 0,
 ) -> BatchedMultilinearOpeningProof:
     """Open `U` committed polynomials across `M` claims using ONE Batched Interleaved BaseFold.
 
@@ -1258,6 +1280,15 @@ def open_multilinear_batch(
     for st, col_idx, mask_vars in poly_entries:
         if st.commitment.num_vars != k_total:
             raise ValueError("All batched polynomials must share committed `num_vars`.")
+        st_blowup = (
+            st.commitment.fri_commitment.blowup_factor
+            if isinstance(st, CommittedTensorState)
+            else st.commitment.blowup_factor
+        )
+        if st_blowup != blowup:
+            raise ValueError(
+                f"All batched polynomials must share blowup_factor={blowup}, got {st_blowup}."
+            )
         if isinstance(st, CommittedTensorState):
             tree = st.fri_tree
             tbl = st.hypercube_table
@@ -1488,6 +1519,7 @@ def open_multilinear_batch(
         transcript.absorb_fp4("batch_bf_final_const", [final_const])
 
     half_n0 = domain_size // 2
+    pow_nonce = transcript.grind_pow(pow_bits, label=f"batch_query_k{k_total}")
     query_indices = transcript.squeeze_query_indices(
         num_queries, half_n0, label="batch_bf_query"
     )
@@ -1523,6 +1555,8 @@ def open_multilinear_batch(
         final_constant=final_const,
         layer0_tree_openings=layer0_openings,
         folded_layer_openings=folded_openings,
+        pow_bits=pow_bits,
+        pow_nonce=pow_nonce,
     )
 
 
@@ -1536,6 +1570,7 @@ def verify_multilinear_batch(
     field: PrimeField = BABYBEAR,
     ext_field: QuarticExtensionField | None = None,
     interpret: bool | None = None,
+    pow_bits: int | None = None,
 ) -> bool:
     """Verify a `BatchedMultilinearOpeningProof` across `U` polynomials and `M` claims.
 
@@ -1547,6 +1582,9 @@ def verify_multilinear_batch(
     expected_mode = "fp" if ext_field is None else "fp4"
     if proof.challenge_field != expected_mode:
         return False
+    if pow_bits is not None and proof.pow_bits != pow_bits:
+        return False
+    eff_pow = proof.pow_bits if pow_bits is None else pow_bits
     p = field.modulus
     k_total = proof.num_vars
     u_count = len(poly_tree_map)
@@ -1731,6 +1769,8 @@ def verify_multilinear_batch(
         return False
 
     half_n0 = proof.domain_size // 2
+    if not transcript.verify_pow(proof.pow_nonce, eff_pow, label=f"batch_query_k{k_total}"):
+        return False
     expected_queries = transcript.squeeze_query_indices(
         num_queries, half_n0, label="batch_bf_query"
     )

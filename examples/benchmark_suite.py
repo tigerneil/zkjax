@@ -9,7 +9,9 @@ import jax.numpy as jnp
 import numpy as np
 
 import zkjax
+from zkjax.pipeline import VerifiablePipeline
 from zkjax.proofs import select_committed_wires
+from zkjax.quantization import QuantConfig
 from zkjax.soundness import analyze_circuit_soundness
 
 
@@ -187,6 +189,23 @@ def main() -> None:
     }
     x_llama = jnp.asarray(rng.normal(0, 0.45, size=(4, 4)), dtype=jnp.float32)
 
+    # 6. Llama-3 Block (RoPE + Causal 2Q:1KV GQA + SwiGLU FFN, 2x8, Full-ZK)
+    def llama3_fn(p, x):
+        return zkjax.nn.llama3_block(p, x, num_q_heads=2, num_kv_heads=1, causal=True, use_rope=True)
+
+    l3_params = {
+        "rms1_g": jnp.ones((8,), dtype=jnp.float32) * 0.5,
+        "wq": jnp.asarray(rng.normal(0, 0.15, size=(8, 8)), dtype=jnp.float32),
+        "wk": jnp.asarray(rng.normal(0, 0.15, size=(8, 4)), dtype=jnp.float32),
+        "wv": jnp.asarray(rng.normal(0, 0.15, size=(8, 4)), dtype=jnp.float32),
+        "wo": jnp.asarray(rng.normal(0, 0.15, size=(8, 8)), dtype=jnp.float32),
+        "rms2_g": jnp.ones((8,), dtype=jnp.float32) * 0.5,
+        "w_gate": jnp.asarray(rng.normal(0, 0.15, size=(8, 8)), dtype=jnp.float32),
+        "w_up": jnp.asarray(rng.normal(0, 0.15, size=(8, 8)), dtype=jnp.float32),
+        "w_down": jnp.asarray(rng.normal(0, 0.15, size=(8, 8)), dtype=jnp.float32),
+    }
+    x_l3 = jnp.asarray(rng.normal(0, 0.25, size=(2, 8)), dtype=jnp.float32)
+
     results = [
         benchmark_model("MLP-2L (v0.3 Batched FP4)", mlp_fn, mlp_params, x_mlp, frac_bits=7, table_bits=12, privacy="weights_only"),
         benchmark_model("Gated-Residual (v0.3 Batched FP4)", gated_res_fn, gated_params, x_gated, frac_bits=7, table_bits=12, privacy="full_zk"),
@@ -194,7 +213,48 @@ def main() -> None:
         benchmark_model("Transformer-Block (v0.2 Unbatched FP)", transformer_fn, tf_params, x_tf, frac_bits=7, table_bits=12, privacy="full_zk", challenge_field="fp", batched_pcs=False, zk_blinding=False),
         benchmark_model("Transformer-Block (v0.3 Batched FP4+ZK)", transformer_fn, tf_params, x_tf, frac_bits=7, table_bits=12, privacy="full_zk", challenge_field="fp4", batched_pcs=True, zk_blinding=True),
         benchmark_model("Llama-Decoder-Block (2H Causal+SwiGLU, v0.3 FP4+ZK)", llama_fn, llama_params, x_llama, frac_bits=7, table_bits=12, privacy="full_zk", challenge_field="fp4", batched_pcs=True, zk_blinding=True),
+        benchmark_model("Llama3-Block (RoPE+GQA, v0.4 FP4+ZK)", llama3_fn, l3_params, x_l3, frac_bits=6, table_bits=12, privacy="full_zk", challenge_field="fp4", batched_pcs=True, zk_blinding=True),
     ]
+
+    # 7. Chained-2L-Pipeline (Private Boundaries, Full-ZK)
+    qcfg_p = QuantConfig(frac_bits=6, table_bits=12)
+    p_s0 = {"w": jnp.asarray(rng.normal(0, 0.25, size=(4, 4)), dtype=jnp.float32)}
+    p_s1 = {"w": jnp.asarray(rng.normal(0, 0.25, size=(4, 2)), dtype=jnp.float32)}
+    x_pipe = jnp.asarray(rng.normal(0, 0.35, size=(2, 4)), dtype=jnp.float32)
+    stages = [
+        ("layer_0", lambda p, x: zkjax.nn.relu(jnp.matmul(x, p["w"])), p_s0),
+        ("layer_1", lambda p, x: jnp.matmul(x, p["w"]), p_s1),
+    ]
+    t_pc0 = time.perf_counter()
+    p_state = VerifiablePipeline.commit(stages, x_pipe, quant_config=qcfg_p, security_level="fast")
+    _ = VerifiablePipeline.verify(
+        VerifiablePipeline.prove(p_state, x_pipe, privacy_mode="full_zk", boundary_mode="private"),
+        expected_pipeline_commitment=p_state.pipeline_commitment,
+    )
+    t_pc1 = time.perf_counter()
+    p_state = VerifiablePipeline.commit(stages, x_pipe, quant_config=qcfg_p, security_level="fast")
+    pipe_commit_warm_ms = (time.perf_counter() - t_pc1) * 1000.0
+    crec = VerifiablePipeline.prove(p_state, x_pipe, privacy_mode="full_zk", boundary_mode="private")
+    prep = VerifiablePipeline.verify(crec, expected_pipeline_commitment=p_state.pipeline_commitment)
+    assert prep.valid, f"Pipeline verification failed: {prep.failure_reason}"
+    results.append({
+        "name": "Chained-2L-Pipeline (Private Boundaries, v0.4 FP4+ZK)",
+        "challenge_field": "fp4",
+        "batched_pcs": True,
+        "zk_blinding": True,
+        "privacy": "full_zk (private_boundaries)",
+        "frac_bits": 6,
+        "table_bits": 12,
+        "num_params": p_state.pipeline_commitment.total_parameters,
+        "num_gates": sum(r.num_gates_verified for r in prep.stage_reports),
+        "commit_warm_ms": round(pipe_commit_warm_ms, 2),
+        "prove_warm_ms": round(crec.total_prove_time_ms, 2),
+        "verify_warm_ms": round(prep.verify_time_ms, 2),
+        "wire_receipt_kb": round(crec.proof_size_bytes() / 1024.0, 2),
+        "boundary_links_verified": prep.boundary_links_verified,
+        "min_rate_bits": prep.min_soundness_bits_rate,
+        "min_johnson_bits": prep.min_soundness_bits_johnson,
+    })
 
     print(json.dumps(results, indent=2))
 

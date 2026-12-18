@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import struct
 from typing import Sequence
 import jax
 import numpy as np
@@ -103,3 +104,50 @@ class FiatShamirTranscript:
             idx = int.from_bytes(digest[:8], "little") % domain_size
             indices.append(idx)
         return indices
+
+    def grind_pow(self, pow_bits: int, label: str = "pow") -> int:
+        """Grind a Fiat-Shamir proof-of-work nonce with `pow_bits` leading zero bits.
+
+        No-op (returns 0 without mutating transcript state) when `pow_bits <= 0`,
+        preserving bit-exact transcripts for zero-PoW development profiles.
+        """
+        if pow_bits <= 0:
+            return 0
+        if pow_bits > 28:
+            raise ValueError(f"pow_bits must be <= 28 for CPU interactive grinding, got {pow_bits}")
+
+        challenge_seed = hashlib.blake2b(
+            self._state + b"|pow_seed|" + label.encode("utf-8"), digest_size=32
+        ).digest()
+        shift = 64 - pow_bits
+        nonce = 0
+        while True:
+            h = hashlib.blake2b(
+                challenge_seed + struct.pack("<Q", nonce), digest_size=32
+            ).digest()
+            if (int.from_bytes(h[:8], "big") >> shift) == 0:
+                break
+            nonce += 1
+
+        self.absorb_bytes(f"pow_nonce:{label}", struct.pack("<Q", nonce))
+        return nonce
+
+    def verify_pow(self, nonce: int, pow_bits: int, label: str = "pow") -> bool:
+        """Verify a Fiat-Shamir proof-of-work nonce and absorb it into the transcript."""
+        if pow_bits <= 0:
+            return nonce == 0
+        if pow_bits > 28 or nonce < 0 or nonce >= (1 << 64):
+            return False
+
+        challenge_seed = hashlib.blake2b(
+            self._state + b"|pow_seed|" + label.encode("utf-8"), digest_size=32
+        ).digest()
+        h = hashlib.blake2b(
+            challenge_seed + struct.pack("<Q", nonce), digest_size=32
+        ).digest()
+        shift = 64 - pow_bits
+        if (int.from_bytes(h[:8], "big") >> shift) != 0:
+            return False
+
+        self.absorb_bytes(f"pow_nonce:{label}", struct.pack("<Q", nonce))
+        return True
