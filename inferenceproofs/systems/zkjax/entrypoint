@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""Thin `adapter/1` entrypoint for `zkjax` (OpenLabAIVerification/inference-proofs)."""
+
+from __future__ import annotations
+
+import sys
+
+from zkjax.inferenceproofs.adapter import run_adapter_subcommand
+
+
+def main() -> int:
+    if len(sys.argv) != 4:
+        raise SystemExit(
+            "usage: entrypoint <info|setup|commit|prove|verify|perturb|mutate_reply> /io/job.json /io/out.json"
+        )
+    subcommand, job_path, out_path = sys.argv[1:4]
+    return run_adapter_subcommand(subcommand, job_path, out_path)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

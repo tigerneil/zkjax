@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>zkjax × inferenceproofs.ai — Show Card</title>
+<style>
+  :root {
+    --bg: #070A12;
+    --surface: #0D1220;
+    --surface-2: #121829;
+    --surface-3: #161E33;
+    --border: rgba(148, 163, 184, 0.14);
+    --border-strong: rgba(91, 123, 255, 0.36);
+    --blue: #5B7BFF;
+    --blue-soft: rgba(91, 123, 255, 0.14);
+    --blue-text: #8EA4FF;
+    --emerald: #10B981;
+    --emerald-soft: rgba(16, 185, 129, 0.14);
+    --emerald-text: #34D399;
+    --amber: #F59E0B;
+    --amber-soft: rgba(245, 158, 11, 0.12);
+    --amber-text: #FBBF24;
+    --text: #F8FAFC;
+    --text-2: #CBD5E1;
+    --text-3: #94A3B8;
+    --text-4: #64748B;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  sub {
+    font-size: 0.8em;
+    line-height: 0;
+    vertical-align: -0.18em;
+  }
+
+  html, body {
+    width: 1600px;
+    height: 960px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .canvas {
+    position: relative;
+    width: 1600px;
+    height: 960px;
+    padding: 28px 34px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    background:
+      radial-gradient(950px 420px at 18% -6%, rgba(91, 123, 255, 0.18), transparent 62%),
+      radial-gradient(760px 360px at 88% 4%, rgba(16, 185, 129, 0.10), transparent 60%),
+      radial-gradient(640px 280px at 50% 106%, rgba(91, 123, 255, 0.09), transparent 65%),
+      linear-gradient(180deg, #090D18 0%, #070A12 100%);
+    overflow: hidden;
+  }
+
+  /* Subtle technical dot grid */
+  .canvas::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(148, 163, 184, 0.09) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.12) 100%);
+    pointer-events: none;
+  }
+
+  .card-shell {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    background: rgba(11, 16, 28, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 22px;
+    padding: 26px 30px 22px;
+    box-shadow:
+      0 28px 80px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+
+  .card-shell::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 60px;
+    right: 60px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(91, 123, 255, 0.7), rgba(16, 185, 129, 0.45), transparent);
+  }
+
+  /* ── HEADER ── */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .brand-left {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .wordmark-row {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    white-space: nowrap;
+  }
+
+  .ip-wordmark {
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: 0.10em;
+    color: #F8FAFC;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .turnstile {
+    color: var(--blue);
+    font-size: 24px;
+    font-weight: 900;
+    line-height: 1;
+    filter: drop-shadow(0 0 10px rgba(91, 123, 255, 0.55));
+  }
+
+  .times-sep {
+    color: var(--text-4);
+    font-size: 20px;
+    font-weight: 400;
+  }
+
+  .zkjax-name {
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    background: linear-gradient(135deg, #FFFFFF 0%, #C7D4FF 60%, #7C96FF 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1;
+  }
+
+  .version-tag {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--blue-text);
+    background: var(--blue-soft);
+    border: 1px solid rgba(91, 123, 255, 0.34);
+    padding: 3px 9px;
+    border-radius: 999px;
+    transform: translateY(-2px);
+  }
+
+  .subtitle {
+    font-size: 14.5px;
+    color: var(--text-3);
+    letter-spacing: 0.01em;
+  }
+
+  .subtitle strong {
+    color: var(--text-2);
+    font-weight: 600;
+  }
+
+  .header-pills {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .pill-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pill {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-2);
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pill.pass {
+    background: var(--emerald-soft);
+    border-color: rgba(16, 185, 129, 0.42);
+    color: var(--emerald-text);
+  }
+
+  .pill.blue {
+    background: var(--blue-soft);
+    border-color: rgba(91, 123, 255, 0.42);
+    color: var(--blue-text);
+  }
+
+  .pill .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 8px currentColor;
+  }
+
+  /* ── KPI STRIP ── */
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+
+  .kpi {
+    position: relative;
+    background: linear-gradient(180deg, rgba(22, 30, 51, 0.85) 0%, rgba(15, 21, 36, 0.90) 100%);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 15px 18px 14px;
+    overflow: hidden;
+  }
+
+  .kpi.highlight-green {
+    border-color: rgba(16, 185, 129, 0.34);
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.11) 0%, rgba(15, 21, 36, 0.94) 100%);
+  }
+
+  .kpi.highlight-blue {
+    border-color: rgba(91, 123, 255, 0.34);
+    background: linear-gradient(180deg, rgba(91, 123, 255, 0.11) 0%, rgba(15, 21, 36, 0.94) 100%);
+  }
+
+  .kpi-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--text-3);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .kpi-schema {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    color: var(--text-4);
+  }
+
+  .kpi-value {
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kpi.highlight-green .kpi-value { color: #4ADE80; }
+  .kpi.highlight-blue .kpi-value { color: #9BB0FF; }
+
+  .kpi-sub {
+    margin-top: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-3);
+    white-space: nowrap;
+  }
+
+  /* ── BENTO 3-COLUMN GRID ── */
+  .bento {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.00fr 1.06fr 1.14fr;
+    gap: 14px;
+    min-height: 0;
+  }
+
+  .panel {
+    background: rgba(14, 19, 32, 0.92);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 18px 16px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 13px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.11);
+  }
+
+  .panel-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 0.01em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-accent {
+    width: 3px;
+    height: 14px;
+    border-radius: 2px;
+    background: var(--blue);
+  }
+
+  .panel-accent.green { background: var(--emerald); }
+
+  .schema-badge {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--text-3);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+
+  /* ── PANEL 1: CH-6 ── */
+  .check-list {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    flex: 1;
+  }
+
+  .check-row {
+    display: grid;
+    grid-template-columns: 36px 1fr auto;
+    align-items: center;
+    gap: 11px;
+    padding: 13px 13px;
+    background: rgba(22, 30, 51, 0.56);
+    border: 1px solid rgba(148, 163, 184, 0.09);
+    border-radius: 10px;
+    flex: 1;
+  }
+
+  .check-id {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--blue-text);
+    background: var(--blue-soft);
+    border: 1px solid rgba(91, 123, 255, 0.28);
+    border-radius: 7px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .check-info {
+    min-width: 0;
+  }
+
+  .check-name {
+    font-size: 12.5px;
+    font-weight: 650;
+    color: var(--text);
+    line-height: 1.25;
+  }
+
+  .check-detail {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--text-3);
+    margin-top: 2px;
+    white-space: nowrap;
+  }
+
+  .check-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--emerald-text);
+    background: var(--emerald-soft);
+    border: 1px solid rgba(16, 185, 129, 0.34);
+    padding: 4px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+
+  .panel-foot-meta {
+    margin-top: 12px;
+    padding: 9px 11px;
+    background: rgba(7, 10, 18, 0.6);
+    border: 1px solid rgba(148, 163, 184, 0.09);
+    border-radius: 9px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--text-3);
+    display: flex;
+    justify-content: space-between;
+    white-space: nowrap;
+  }
+
+  .panel-foot-meta span strong {
+    color: var(--text-2);
+    font-weight: 600;
+  }
+
+  /* ── PANEL 2: PROPERTIES/2 + BOUND EDGES ── */
+  .prop-list {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 9px;
+    flex: 1;
+  }
+
+  .prop-row {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    align-items: start;
+    gap: 11px;
+    padding: 11px 12px;
+    background: rgba(22, 30, 51, 0.52);
+    border: 1px solid rgba(148, 163, 184, 0.09);
+    border-radius: 10px;
+    flex: 1;
+  }
+
+  .yes-chip {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--emerald-text);
+    background: var(--emerald-soft);
+    border: 1px solid rgba(16, 185, 129, 0.38);
+    border-radius: 6px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 2px;
+  }
+
+  .prop-title {
+    font-size: 12.5px;
+    font-weight: 650;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .prop-desc {
+    font-size: 11px;
+    color: var(--text-3);
+    line-height: 1.38;
+    margin-top: 3px;
+  }
+
+  .prop-desc code {
+    font-family: var(--mono);
+    font-size: 10.2px;
+    color: var(--text-2);
+    background: rgba(255, 255, 255, 0.05);
+    padding: 0 4px;
+    border-radius: 4px;
+  }
+
+  .bound-box {
+    margin-top: 12px;
+    padding: 11px 12px;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(91, 123, 255, 0.07));
+    border: 1px solid rgba(16, 185, 129, 0.25);
+    border-radius: 11px;
+  }
+
+  .bound-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--emerald-text);
+    margin-bottom: 8px;
+  }
+
+  .edge-pills {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+  }
+
+  .edge-pill {
+    font-family: var(--mono);
+    font-size: 10.8px;
+    color: var(--text);
+    background: rgba(7, 10, 18, 0.65);
+    border: 1px solid rgba(16, 185, 129, 0.30);
+    border-radius: 7px;
+    padding: 5px 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .edge-pill span {
+    font-size: 9.5px;
+    font-weight: 700;
+    color: var(--emerald-text);
+    letter-spacing: 0.05em;
+  }
+
+  /* ── PANEL 3: CLAIM CARD & PROTOCOL STACK ── */
+  .svg-wrap {
+    background: rgba(7, 10, 18, 0.68);
+    border: 1px solid rgba(91, 123, 255, 0.22);
+    border-radius: 11px;
+    padding: 10px 8px 8px;
+    margin-bottom: 12px;
+  }
+
+  .spec-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .spec-tile {
+    background: rgba(22, 30, 51, 0.56);
+    border: 1px solid rgba(148, 163, 184, 0.09);
+    border-radius: 9px;
+    padding: 8.5px 11px;
+  }
+
+  .spec-k {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-4);
+    margin-bottom: 2px;
+  }
+
+  .spec-v {
+    font-family: var(--mono);
+    font-size: 11.4px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.3;
+  }
+
+  .spec-v span {
+    color: var(--text-3);
+    font-weight: 400;
+    font-size: 10.2px;
+  }
+
+  .profiles-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: rgba(7, 10, 18, 0.52);
+    border: 1px solid rgba(148, 163, 184, 0.11);
+    border-radius: 11px;
+    padding: 10px 12px;
+  }
+
+  .profiles-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--blue-text);
+    margin-bottom: 7px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .profiles-title span {
+    color: var(--text-4);
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0.01em;
+  }
+
+  table.profiles {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+
+  table.profiles th {
+    text-align: left;
+    font-size: 9.8px;
+    font-weight: 600;
+    color: var(--text-4);
+    padding: 0 4px 6px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  table.profiles th.num,
+  table.profiles td.num {
+    text-align: right;
+  }
+
+  table.profiles td {
+    padding: 10px 4px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.07);
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  table.profiles tr:last-child td {
+    border-bottom: none;
+    padding-bottom: 2px;
+  }
+
+  table.profiles td.prof-name {
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  table.profiles tr.is-max td.rate-col {
+    color: var(--emerald-text);
+    font-weight: 700;
+  }
+
+  table.profiles tr.is-fast td.prof-name {
+    color: var(--blue-text);
+  }
+
+  .note-mini {
+    margin-top: 8px;
+    font-size: 10.2px;
+    color: var(--text-4);
+    line-height: 1.35;
+  }
+
+  .note-mini strong {
+    color: var(--text-3);
+  }
+
+  /* ── FOOTER ── */
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-top: 13px;
+    border-top: 1px solid var(--border);
+  }
+
+  .cli-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-family: var(--mono);
+    font-size: 11.4px;
+    color: var(--text);
+    background: rgba(7, 10, 18, 0.85);
+    border: 1px solid rgba(91, 123, 255, 0.30);
+    border-radius: 10px;
+    padding: 9px 14px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .cli-box .prompt {
+    color: var(--blue);
+    font-weight: 800;
+  }
+
+  .cli-box .flag {
+    color: var(--text-3);
+  }
+
+  .scope-note {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--amber-soft);
+    border: 1px solid rgba(245, 158, 11, 0.28);
+    border-radius: 10px;
+    padding: 8px 13px;
+    font-size: 10.9px;
+    color: #E2E8F0;
+    line-height: 1.32;
+    max-width: 790px;
+  }
+
+  .scope-tag {
+    font-family: var(--mono);
+    font-size: 9.8px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: var(--amber-text);
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.34);
+    border-radius: 6px;
+    padding: 3px 7px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .scope-note strong {
+    color: #FDE68A;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="card-shell">
+
+    <!-- HEADER -->
+    <header class="header">
+      <div class="brand-left">
+        <div class="wordmark-row">
+          <span class="ip-wordmark">INFERENCE<span class="turnstile">⊢</span>PROOFS</span>
+          <span class="times-sep">×</span>
+          <span class="zkjax-name">zkjax</span>
+          <span class="version-tag">v0.4.0</span>
+        </div>
+        <div class="subtitle">
+          <strong>Pure-JAX Pallas Zero-Knowledge Verifiable Inference Prover</strong> &nbsp;·&nbsp; Claim Card &amp; Local CH-6 Harness Summary
+        </div>
+      </div>
+
+      <div class="header-pills">
+        <div class="pill-row">
+          <span class="pill pass"><span class="dot"></span>CH-6 · PASS 6/6</span>
+          <span class="pill blue">adapter/1</span>
+          <span class="pill">NO TRUSTED SETUP</span>
+        </div>
+        <div class="pill-row">
+          <span class="pill">repo: tigerneil/zkjax @ be0d39d</span>
+          <span class="pill">profile: ci-cpu</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- KPI STRIP -->
+    <section class="kpi-strip">
+      <div class="kpi highlight-green">
+        <div class="kpi-label">
+          <span>CH-6 Verification</span>
+          <span class="kpi-schema">llama3_lm</span>
+        </div>
+        <div class="kpi-value">6 / 6 PASS</div>
+        <div class="kpi-sub">100.00% token match · 0.00866 logit MAE</div>
+      </div>
+
+      <div class="kpi highlight-blue">
+        <div class="kpi-label">
+          <span>Weightless Verify</span>
+          <span class="kpi-schema">no /models</span>
+        </div>
+        <div class="kpi-value">0.260 s</div>
+        <div class="kpi-sub">CH-6 adapter (160.5 ms warm Llama-3 blk)</div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-label">
+          <span>Proof Footprint</span>
+          <span class="kpi-schema">BaseFold PCS</span>
+        </div>
+        <div class="kpi-value">123.2 KB</div>
+        <div class="kpi-sub">4 openings / 428 claims · 159.4 KB wire</div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-label">
+          <span>Soundness Ceiling</span>
+          <span class="kpi-schema">production_128</span>
+        </div>
+        <div class="kpi-value">140 bits</div>
+        <div class="kpi-sub">106.2b active F<sub>p⁴</sub> · 8b rate (fast CI)</div>
+      </div>
+    </section>
+
+    <!-- BENTO 3-COLUMN GRID -->
+    <section class="bento">
+
+      <!-- PANEL 1: SIX CHECKS (CH-6) -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><span class="panel-accent green"></span>The Six Checks (CH-6)</div>
+          <span class="schema-badge">system/1</span>
+        </div>
+
+        <div class="check-list">
+          <div class="check-row">
+            <div class="check-id">C1</div>
+            <div class="check-info">
+              <div class="check-name">Honest Verify (weightless)</div>
+              <div class="check-detail">ACCEPT (exit 0) · model.comm only</div>
+            </div>
+            <div class="check-badge">PASS</div>
+          </div>
+
+          <div class="check-row">
+            <div class="check-id">C2</div>
+            <div class="check-info">
+              <div class="check-name">Model Change (W → W′)</div>
+              <div class="check-detail">REJECT (exit 1) · perturb caught</div>
+            </div>
+            <div class="check-badge">PASS</div>
+          </div>
+
+          <div class="check-row">
+            <div class="check-id">C3</div>
+            <div class="check-info">
+              <div class="check-name">Prompt Tamper</div>
+              <div class="check-detail">REJECT (exit 1) · input root bound</div>
+            </div>
+            <div class="check-badge">PASS</div>
+          </div>
+
+          <div class="check-row">
+            <div class="check-id">C4</div>
+            <div class="check-info">
+              <div class="check-name">Reply Tamper (mutate_reply)</div>
+              <div class="check-detail">REJECT (exit 1) · logit/token altered</div>
+            </div>
+            <div class="check-badge">PASS</div>
+          </div>
+
+          <div class="check-row">
+            <div class="check-id">C5</div>
+            <div class="check-info">
+              <div class="check-name">Truncation &amp; Corruption</div>
+              <div class="check-detail">INVALID (exit 2) / REJECT (exit 1)</div>
+            </div>
+            <div class="check-badge">PASS</div>
+          </div>
+
+          <div class="check-row">
+            <div class="check-id">C6</div>
+            <div class="check-info">
+              <div class="check-name">Fidelity &amp; Determinism</div>
+              <div class="check-detail">100.00% top-1 match · 0.00866 MAE</div>
+            </div>
+            <div class="check-badge">PASS</div>
+          </div>
+        </div>
+
+        <div class="panel-foot-meta">
+          <span>granularity: <strong>request</strong></span>
+          <span>tokens: <strong>prompt_plus_output</strong></span>
+          <span>reads: <strong>all</strong></span>
+        </div>
+      </div>
+
+      <!-- PANEL 2: FIVE CRITERIA + BOUND EDGES -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><span class="panel-accent"></span>The Five Criteria</div>
+          <span class="schema-badge">properties/2</span>
+        </div>
+
+        <div class="prop-list">
+          <div class="prop-row">
+            <div class="yes-chip">YES</div>
+            <div>
+              <div class="prop-title">Verify without weights</div>
+              <div class="prop-desc">Reads only <code>model.comm</code> Poseidon2 roots and traced circuit graph; zero <code>/models</code> access.</div>
+            </div>
+          </div>
+
+          <div class="prop-row">
+            <div class="yes-chip">YES</div>
+            <div>
+              <div class="prop-title">Hides weights</div>
+              <div class="prop-desc"><code>2Q-query</code> Vandermonde LDE blinding + 124-bit CSPRNG salted Poseidon2 Merkle leaves.</div>
+            </div>
+          </div>
+
+          <div class="prop-row">
+            <div class="yes-chip">YES</div>
+            <div>
+              <div class="prop-title">No trusted party</div>
+              <div class="prop-desc">Transparent hash-based BaseFold PCS + Blake2b Fiat–Shamir; zero powers-of-tau ceremony.</div>
+            </div>
+          </div>
+
+          <div class="prop-row">
+            <div class="yes-chip">YES</div>
+            <div>
+              <div class="prop-title">Full-model coverage</div>
+              <div class="prop-desc">100% JAX-traced ops: Embed, RMSNorm, RoPE, causal GQA, SwiGLU, MLP, and LM head.</div>
+            </div>
+          </div>
+
+          <div class="prop-row">
+            <div class="yes-chip">YES</div>
+            <div>
+              <div class="prop-title">Deterministic greedy</div>
+              <div class="prop-desc"><code>argmax</code> computed over verified fixed-point logits and replayed on every step.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bound-box">
+          <div class="bound-label">Bound Edges · claim/1</div>
+          <div class="edge-pills">
+            <div class="edge-pill">weights<span>BOUND</span></div>
+            <div class="edge-pill">prompt<span>BOUND</span></div>
+            <div class="edge-pill">reply_logits<span>BOUND</span></div>
+            <div class="edge-pill">greedy_argmax<span>BOUND</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 3: CLAIM CARD & PROTOCOL STACK -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><span class="panel-accent"></span>Claim Card &amp; Protocol Stack</div>
+          <span class="schema-badge">claim/1</span>
+        </div>
+
+        <!-- Inline SVG Pipeline Diagram -->
+        <div class="svg-wrap">
+          <svg viewBox="0 0 510 82" width="100%" height="76" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="zkjax proving pipeline">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M1 1.5L8 5L1 8.5" fill="none" stroke="#5B7BFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </marker>
+            </defs>
+
+            <!-- Node 1 -->
+            <rect x="4" y="14" width="84" height="54" rx="9" fill="#131B2E" stroke="#5B7BFF" stroke-opacity="0.45" stroke-width="1.2"/>
+            <text x="46" y="37" fill="#F8FAFC" font-size="10.5" font-weight="700" text-anchor="middle" font-family="Inter, -apple-system, sans-serif">JAX Graph</text>
+            <text x="46" y="53" fill="#94A3B8" font-size="8.6" text-anchor="middle" font-family="JetBrains Mono, monospace">RoPE · GQA</text>
+
+            <line x1="88" y1="41" x2="104" y2="41" stroke="#5B7BFF" stroke-width="1.6" marker-end="url(#arr)"/>
+
+            <!-- Node 2 -->
+            <rect x="108" y="14" width="88" height="54" rx="9" fill="#131B2E" stroke="#5B7BFF" stroke-opacity="0.45" stroke-width="1.2"/>
+            <text x="152" y="37" fill="#F8FAFC" font-size="10.5" font-weight="700" text-anchor="middle" font-family="Inter, -apple-system, sans-serif">Q6.12 Trace</text>
+            <text x="152" y="53" fill="#94A3B8" font-size="8.6" text-anchor="middle" font-family="JetBrains Mono, monospace">BabyBear Fp</text>
+
+            <line x1="196" y1="41" x2="212" y2="41" stroke="#5B7BFF" stroke-width="1.6" marker-end="url(#arr)"/>
+
+            <!-- Node 3 -->
+            <rect x="216" y="14" width="102" height="54" rx="9" fill="#162040" stroke="#7C96FF" stroke-opacity="0.72" stroke-width="1.3"/>
+            <text x="267" y="37" fill="#FFFFFF" font-size="10.2" font-weight="700" text-anchor="middle" font-family="Inter, -apple-system, sans-serif">GKR + LogUp</text>
+            <text x="267" y="53" fill="#A5B8FF" font-size="8.5" text-anchor="middle" font-family="JetBrains Mono, monospace">Thaler MatMul</text>
+
+            <line x1="318" y1="41" x2="334" y2="41" stroke="#5B7BFF" stroke-width="1.6" marker-end="url(#arr)"/>
+
+            <!-- Node 4 -->
+            <rect x="338" y="14" width="88" height="54" rx="9" fill="#131B2E" stroke="#5B7BFF" stroke-opacity="0.45" stroke-width="1.2"/>
+            <text x="382" y="37" fill="#F8FAFC" font-size="10.2" font-weight="700" text-anchor="middle" font-family="Inter, -apple-system, sans-serif">BaseFold PCS</text>
+            <text x="382" y="53" fill="#94A3B8" font-size="8.5" text-anchor="middle" font-family="JetBrains Mono, monospace">+ Blake2b PoW</text>
+
+            <line x1="426" y1="41" x2="442" y2="41" stroke="#10B981" stroke-width="1.6" marker-end="url(#arr)"/>
+
+            <!-- Node 5 -->
+            <rect x="446" y="14" width="60" height="54" rx="9" fill="rgba(16,185,129,0.14)" stroke="#10B981" stroke-opacity="0.65" stroke-width="1.3"/>
+            <text x="476" y="37" fill="#34D399" font-size="10.5" font-weight="800" text-anchor="middle" font-family="Inter, -apple-system, sans-serif">Verify</text>
+            <text x="476" y="53" fill="#A7F3D0" font-size="8.3" text-anchor="middle" font-family="JetBrains Mono, monospace">no weights</text>
+          </svg>
+        </div>
+
+        <div class="spec-grid">
+          <div class="spec-tile">
+            <div class="spec-k">Field &amp; Challenges</div>
+            <div class="spec-v">BabyBear <span>(p=2013265921)</span><br><span>Quartic extension F<sub>p⁴</sub></span></div>
+          </div>
+          <div class="spec-tile">
+            <div class="spec-k">Llama-3 Block Bench</div>
+            <div class="spec-v">434 params · 113 gates<br><span>44.1% virtual wires saved</span></div>
+          </div>
+          <div class="spec-tile">
+            <div class="spec-k">Proved Precision</div>
+            <div class="spec-v">Q6.12 Fixed-Point<br><span>vs. float32 JAX (0.00775 MAE)</span></div>
+          </div>
+          <div class="spec-tile">
+            <div class="spec-k">Test Suite Status</div>
+            <div class="spec-v">33 / 33 Passed<br><span>3 adapter + 30 regression</span></div>
+          </div>
+        </div>
+
+        <div class="profiles-wrap">
+          <div>
+            <div class="profiles-title">
+              Security Profiles
+              <span>zkjax/soundness.py · F<sub>p⁴</sub> + ZK</span>
+            </div>
+            <table class="profiles">
+              <thead>
+                <tr>
+                  <th>Profile</th>
+                  <th class="num">Queries</th>
+                  <th class="num">Rate</th>
+                  <th class="num">PoW</th>
+                  <th class="num">Johnson</th>
+                  <th class="num">Rate Bound</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="is-fast">
+                  <td class="prof-name">fast (CI)</td>
+                  <td class="num">4q</td>
+                  <td class="num">1/4</td>
+                  <td class="num">0b</td>
+                  <td class="num">4b</td>
+                  <td class="num">8b</td>
+                </tr>
+                <tr>
+                  <td class="prof-name">standard_80</td>
+                  <td class="num">24q</td>
+                  <td class="num">1/8</td>
+                  <td class="num">16b</td>
+                  <td class="num">52b</td>
+                  <td class="num">88b</td>
+                </tr>
+                <tr>
+                  <td class="prof-name">production_100</td>
+                  <td class="num">28q</td>
+                  <td class="num">1/8</td>
+                  <td class="num">18b</td>
+                  <td class="num">60b</td>
+                  <td class="num">102b</td>
+                </tr>
+                <tr class="is-max">
+                  <td class="prof-name">production_128</td>
+                  <td class="num">30q</td>
+                  <td class="num">1/16</td>
+                  <td class="num">20b</td>
+                  <td class="num">80b</td>
+                  <td class="num rate-col">140b</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="note-mini">
+            <strong>Assumptions:</strong> Blake2b-256 Fiat–Shamir &amp; PoW random oracle · Poseidon2 Merkle collision resistance · Fixed-point Q6.12 approximation.
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+      <div class="cli-box">
+        <span class="prompt">$</span>
+        <span>zkjax iproofs check <span class="flag">--arch</span> llama3_lm <span class="flag">--requests</span> 1 <span class="flag">--output-tokens</span> 1</span>
+      </div>
+
+      <div class="scope-note">
+        <span class="scope-tag">HONEST SCOPE</span>
+        <span>
+          <strong>ci-cpu reference:</strong> Runs on JAX Pallas <code>interpret=True</code> with compact token-ID MLP &amp; Llama-3 blocks (<strong>prove: 51.7 s/req</strong>). Scaling to Level-1 <strong>GPT-2 124M</strong> requires GPU Triton / TPU Mosaic kernels &amp; KV-cache proving.
+        </span>
+      </div>
+    </footer>
+
+  </div>
+</div>
+</body>
+</html>

@@ -11,6 +11,7 @@ import jax.numpy as jnp
 import numpy as np
 
 from zkjax.audit import AuditBundle, run_confidential_eval, verify_audit_bundle
+from zkjax.inferenceproofs import run_adapter_subcommand, run_six_checks_benchmark
 from zkjax.pipeline import ChainedZKReceipt, PipelineCommitment, VerifiablePipeline
 from zkjax.quantization import QuantConfig
 from zkjax.serialization import (
@@ -312,6 +313,24 @@ def _cmd_bench(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_iproofs_check(args: argparse.Namespace) -> int:
+    rep = run_six_checks_benchmark(
+        arch=args.arch,
+        security_level=args.security,
+        num_requests=args.requests,
+        output_tokens=args.output_tokens,
+    )
+    if args.json:
+        print(json.dumps(rep.to_dict(), indent=2))
+    else:
+        print(rep.summary())
+    return 0 if rep.all_passed else 1
+
+
+def _cmd_iproofs_adapter(args: argparse.Namespace) -> int:
+    return run_adapter_subcommand(args.subcommand, args.job_json, args.out_json)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="zkjax",
@@ -340,6 +359,23 @@ def build_parser() -> argparse.ArgumentParser:
     p_bench = sub.add_parser("bench", help="Run quick interactive benchmarks across zkjax v0.4 workloads.")
     p_bench.add_argument("--quick", action="store_true", help="Skip 80-bit production profile timing.")
     p_bench.set_defaults(func=_cmd_bench)
+
+    p_ip = sub.add_parser("iproofs", help="Lucid Computing inferenceproofs.ai adapter/1 and 6-Check tools.")
+    ip_sub = p_ip.add_subparsers(dest="iproofs_cmd", required=True)
+
+    p_ip_chk = ip_sub.add_parser("check", help="Run the 6-Check (CH-6) tamper & fidelity suite.")
+    p_ip_chk.add_argument("--arch", choices=["mlp_lm", "llama3_lm"], default="mlp_lm")
+    p_ip_chk.add_argument("--security", choices=["fast", "standard_80"], default="fast")
+    p_ip_chk.add_argument("--requests", type=int, default=2)
+    p_ip_chk.add_argument("--output-tokens", type=int, default=1)
+    p_ip_chk.add_argument("--json", action="store_true", help="Emit structured JSON report.")
+    p_ip_chk.set_defaults(func=_cmd_iproofs_check)
+
+    p_ip_adp = ip_sub.add_parser("adapter", help="Execute one adapter/1 subcommand.")
+    p_ip_adp.add_argument("subcommand", choices=["info", "setup", "commit", "prove", "verify", "perturb", "mutate_reply"])
+    p_ip_adp.add_argument("job_json", help="Container/host path to job.json.")
+    p_ip_adp.add_argument("out_json", help="Container/host path to out.json.")
+    p_ip_adp.set_defaults(func=_cmd_iproofs_adapter)
     return parser
 
 

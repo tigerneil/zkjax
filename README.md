@@ -4,11 +4,11 @@
 
 ## What's New in `v0.4.0`
 
-1. **Production Security Profiles & Fiat–Shamir PoW Grinding ([soundness.py](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/soundness.py), [fiat_shamir.py](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/fiat_shamir.py))**: Named `SECURITY_PROFILES` (`"fast"`, `"standard_80"`, `"production_100"`, `"production_128"`), configurable Reed–Solomon `blowup_factor` (`2..16`), and Blake2b proof-of-work query grinding (`grind_pow` / `verify_pow`). Verifiers enforce `min_soundness_bits` and `expected_security_level` policies directly on `ZKReceipt`s.
-2. **Modern Llama-3 Primitives ([nn.py](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/tracer/nn.py))**: [`apply_rope`](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/tracer/nn.py#L179), [`grouped_query_attention`](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/tracer/nn.py#L202), and [`llama3_block`](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/tracer/nn.py#L261) (Pre-RMSNorm + RoPE + causal Grouped-Query Attention + SwiGLU FFN) compiling cleanly via zero-Sumcheck `slice_cols`/`concat_cols` and quantized public `cos`/`sin` tables.
-3. **Zero-Knowledge Private-Boundary Streaming Chaining ([pipeline.py](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/pipeline.py))**: `VerifiablePipeline` chains multi-stage JAX models layer-by-layer with $O(1)$-stage witness retention (`private_outputs=True`), linking adjacent stages via $2Q$-blinded `MultilinearCommitment` equality (`boundary_mode="private"`) with zero plaintext hidden-activation leakage.
-4. **Confidential AI Safety Audits & Agent Guardrails ([audit.py](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/audit.py))**: `run_confidential_eval` / `verify_audit_bundle` (`AuditBundle`) let model providers prove compliance over red-team prompts without revealing proprietary weights or test inputs, while `GuardrailGate` attests autonomous agent tool-call safety checks.
-5. **Standalone `zkjax` CLI & Wire v4 Codecs ([cli.py](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/cli.py), [serialization.py](file:///Users/zhuxiaohu/Projects/zkjax/zkjax/serialization.py))**: Installable CLI (`zkjax inspect`, `zkjax verify`, `zkjax demo`, `zkjax bench`) plus canonical codecs for `ZKReceipt` (`ZKJR v4`, backward-compatible reading `v3`), `ChainedZKReceipt` (`ZKJCH`), `PipelineCommitment` (`ZKJPC`), and `AuditBundle` (`ZKJAB`).
+1. **Production Security Profiles & Fiat–Shamir PoW Grinding ([soundness.py](zkjax/soundness.py), [fiat_shamir.py](zkjax/fiat_shamir.py))**: Named `SECURITY_PROFILES` (`"fast"`, `"standard_80"`, `"production_100"`, `"production_128"`), configurable Reed–Solomon `blowup_factor` (`2..16`), and Blake2b proof-of-work query grinding (`grind_pow` / `verify_pow`). Verifiers enforce `min_soundness_bits` and `expected_security_level` policies directly on `ZKReceipt`s.
+2. **Modern Llama-3 Primitives ([nn.py](zkjax/tracer/nn.py))**: [`apply_rope`](zkjax/tracer/nn.py#L179), [`grouped_query_attention`](zkjax/tracer/nn.py#L202), and [`llama3_block`](zkjax/tracer/nn.py#L261) (Pre-RMSNorm + RoPE + causal Grouped-Query Attention + SwiGLU FFN) compiling cleanly via zero-Sumcheck `slice_cols`/`concat_cols` and quantized public `cos`/`sin` tables.
+3. **Zero-Knowledge Private-Boundary Streaming Chaining ([pipeline.py](zkjax/pipeline.py))**: `VerifiablePipeline` chains multi-stage JAX models layer-by-layer with $O(1)$-stage witness retention (`private_outputs=True`), linking adjacent stages via $2Q$-blinded `MultilinearCommitment` equality (`boundary_mode="private"`) with zero plaintext hidden-activation leakage.
+4. **Confidential AI Safety Audits & Agent Guardrails ([audit.py](zkjax/audit.py))**: `run_confidential_eval` / `verify_audit_bundle` (`AuditBundle`) let model providers prove compliance over red-team prompts without revealing proprietary weights or test inputs, while `GuardrailGate` attests autonomous agent tool-call safety checks.
+5. **Standalone `zkjax` CLI & Wire v4 Codecs ([cli.py](zkjax/cli.py), [serialization.py](zkjax/serialization.py))**: Installable CLI (`zkjax inspect`, `zkjax verify`, `zkjax demo`, `zkjax bench`) plus canonical codecs for `ZKReceipt` (`ZKJR v4`, backward-compatible reading `v3`), `ChainedZKReceipt` (`ZKJCH`), `PipelineCommitment` (`ZKJPC`), and `AuditBundle` (`ZKJAB`).
 
 ## Key Architecture
 
@@ -56,7 +56,7 @@ print(report.summary())
 | **Llama3-Block (`2Q:1KV GQA+RoPE+SwiGLU`)** | `full_zk`+`2Q`, v0.4 `FP4`+ZK | 113 (`44.1%`) | **4** (`428`) | **123.16 KB** (`130.89 KB`) | **160.45 ms** | `0.00775` | **106.16 bits** |
 | **Chained-2L-Pipeline** | `full_zk` (`private` boundaries) | 5 (`2 stages`) | 1 link checked | **17.79 KB** wire | **26.11 ms** | — | **8.0b rate** (`fast`) |
 
-*(See full mathematical proofs in [docs/tech_report.md](file:///Users/zhuxiaohu/Projects/zkjax/docs/tech_report.md). Benchmarks above use `fast` (`blowup=4, num_queries=4, pow=0`) for speed; select `security_level="standard_80"` (`blowup=8, num_queries=24, pow=16` → `88.0b` rate / `52.0b` Johnson) or `"production_100"` / `"production_128"` for deployment.)*
+*(See full mathematical proofs in [docs/tech_report.md](docs/tech_report.md). Benchmarks above use `fast` (`blowup=4, num_queries=4, pow=0`) for speed; select `security_level="standard_80"` (`blowup=8, num_queries=24, pow=16` → `88.0b` rate / `52.0b` Johnson) or `"production_100"` / `"production_128"` for deployment.)*
 
 ## Running Tests & CLI Demos
 
@@ -76,4 +76,21 @@ print(report.summary())
 # Run interactive benchmark tables
 .venv/bin/zkjax bench
 .venv/bin/python examples/benchmark_suite.py
+```
+
+## `inferenceproofs.ai` Integration (`feat/inferenceproofs-adapter`)
+
+This branch implements Lucid Computing / OpenLabAIVerification's **`inference-proofs`** `adapter/1` protocol (`info → setup → commit → prove → verify`, plus optional `perturb` and `mutate_reply`), local 6-Check (`CH-6`) tamper/fidelity harness with `quantity/1` metrics, and a submission-ready bundle under [inferenceproofs/systems/zkjax/](inferenceproofs/systems/zkjax/README.md):
+
+- **Core package**: [adapter.py](zkjax/inferenceproofs/adapter.py), [model.py](zkjax/inferenceproofs/model.py), [harness.py](zkjax/inferenceproofs/harness.py)
+- **Submission bundle**: `entrypoint`, `mutate_reply.py`, `system.yaml`, `claim.yaml`, `properties.yaml`, `Dockerfile`, `README.md`
+- **Artifacts**: Visual show card ([docs/zkjax_inferenceproofs_showcard.png](docs/zkjax_inferenceproofs_showcard.png)) and engineering update report ([docs/zkjax_update_report.pdf](docs/zkjax_update_report.pdf))
+
+```bash
+# Run the 6-Check (CH-6) verification & fidelity benchmark (MLP or Llama-3 RoPE+GQA LM)
+.venv/bin/zkjax iproofs check --arch mlp_lm
+.venv/bin/zkjax iproofs check --arch llama3_lm --json
+
+# Run an individual adapter/1 subcommand
+.venv/bin/zkjax iproofs adapter info /io/job.json /io/out.json
 ```

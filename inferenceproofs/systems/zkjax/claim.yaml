@@ -1,0 +1,49 @@
+# zkjax claim card (schema: claim/1, STANDARD.md §4.4).
+# Every statement reflects tigerneil/zkjax at commit be0d39d88df99359f8f2cc1dc247941c8638b6be.
+schema: "claim/1"
+system: "zkjax"
+upstream_commit: "be0d39d88df99359f8f2cc1dc247941c8638b6be"
+reviewed_by: []
+availability: "public"
+relation:
+  summary: >-
+    Proves exact fixed-point (Q6.12 / Q7.12) execution of a JAX-traced neural network
+    circuit over BabyBear (p = 2013265921) with quartic extension F_{p^4} challenges,
+    Thaler MatMul Sumcheck, deferred sparse LogUp range/activation lookups, and
+    interleaved monomial-basis BaseFold PCS commitments.
+  source: "https://github.com/tigerneil/zkjax/blob/be0d39d88df99359f8f2cc1dc247941c8638b6be/README.md"
+security:
+  soundness_notion: "computational_interactive_oracle_proof_plus_fiat_shamir"
+  stated_level: >-
+    Configurable via SECURITY_PROFILES: fast (4 queries, rate-4, 0-bit PoW, 106-109b
+    algebraic / 8b rate-bound query), standard_80 (24 queries, rate-8, 16-bit PoW,
+    88b rate-bound / 52b Johnson), production_100 (102b rate), production_128 (140b rate).
+  source: "https://github.com/tigerneil/zkjax/blob/be0d39d88df99359f8f2cc1dc247941c8638b6be/zkjax/soundness.py"
+trusted_setup: "none"
+assumptions:
+  - "Collision resistance and random-oracle behavior of Blake2b-256 Fiat-Shamir transcript and PoW grinding."
+  - "Collision resistance of Poseidon2 Merkle tree commitments over BabyBear."
+  - "Fixed-point quantization (frac_bits=6..7, table_bits=12) approximates float32 reference weights and activations."
+  - "CPU interpret mode uses JAX Pallas reference semantics; GPU/TPU backend equivalence is not yet formally verified."
+edges:
+  - edge: "weights"
+    state: "bound"
+    switch: null
+    source: "https://github.com/tigerneil/zkjax/blob/be0d39d88df99359f8f2cc1dc247941c8638b6be/zkjax/transparent_ai.py"
+  - edge: "prompt"
+    state: "bound"
+    switch: null
+    source: "https://github.com/tigerneil/zkjax/blob/be0d39d88df99359f8f2cc1dc247941c8638b6be/zkjax/transparent_ai.py"
+  - edge: "reply_logits"
+    state: "bound"
+    switch: null
+    source: "https://github.com/tigerneil/zkjax/blob/be0d39d88df99359f8f2cc1dc247941c8638b6be/zkjax/proofs/gkr.py"
+  - edge: "greedy_argmax"
+    state: "bound"
+    switch: null
+    source: "https://github.com/tigerneil/zkjax/blob/be0d39d88df99359f8f2cc1dc247941c8638b6be/zkjax/inferenceproofs/adapter.py"
+precision:
+  proved: "fixed-point Q6.12 (BabyBear p=2013265921)"
+  reference: "float32 JAX"
+limitations:
+  - "Currently demonstrates small token-ID MLP and Llama-3 (RoPE + causal GQA + SwiGLU) blocks on CPU Pallas interpret mode; frontier-scale multi-billion-parameter LLMs require GPU Pallas kernel compilation and memory sharding."

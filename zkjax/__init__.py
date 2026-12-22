@@ -22,6 +22,8 @@ from zkjax.field import (
 from zkjax import pallas_kernels
 from zkjax import pcs
 from zkjax import proofs
+from zkjax import inferenceproofs
+from zkjax.inferenceproofs import SixCheckReport, run_six_checks_benchmark
 from zkjax.pipeline import (
     ChainedZKReceipt,
     PipelineCommitment,
@@ -93,6 +95,7 @@ __all__ = [
     "QuarticExtensionField",
     "SECURITY_PROFILES",
     "SecurityProfile",
+    "SixCheckReport",
     "SoundnessAnalysis",
     "VerifiableModel",
     "VerifiablePipeline",
@@ -110,6 +113,7 @@ __all__ = [
     "deserialize_receipt",
     "estimate_proof_size_bytes",
     "grouped_query_attention",
+    "inferenceproofs",
     "inspect_wire_bytes",
     "llama3_block",
     "nn",
@@ -119,6 +123,7 @@ __all__ = [
     "prove",
     "resolve_security_profile",
     "run_confidential_eval",
+    "run_six_checks_benchmark",
     "serialize_audit_bundle",
     "serialize_chained_receipt",
     "serialize_gkr_proof",

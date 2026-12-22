@@ -1,0 +1,24 @@
+# zkjax adapter declaration for OpenLabAIVerification/inference-proofs (schema: system/1).
+schema: "system/1"
+name: "zkjax"
+kind: "prover"
+contract: "adapter/1"
+upstream:
+  repo: "tigerneil/zkjax"
+  url: "https://github.com/tigerneil/zkjax"
+  commit: "be0d39d88df99359f8f2cc1dc247941c8638b6be"
+image:
+  repository: "ghcr.io/tigerneil/zkjax-iproofs"
+  digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+workloads: ["zkjax-mlp-lm-tiny", "zkjax-llama3-lm-tiny"]
+profile: "ci-cpu"
+deterministic_proofs: false
+incremental_proofs: true
+generation_phase: "prove"
+proofs:
+  granularity: "request"
+  tokens_covered: "prompt_plus_output"
+  verify_reads: "all"
+forbidden_flags:
+  - "--unsound-"
+  - "--skip-verify"

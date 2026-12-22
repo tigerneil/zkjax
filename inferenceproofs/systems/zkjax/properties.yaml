@@ -1,0 +1,42 @@
+# zkjax properties card (schema: properties/2, STANDARD.md §8).
+schema: "properties/2"
+system: "zkjax"
+upstream_commit: "be0d39d88df99359f8f2cc1dc247941c8638b6be"
+criteria:
+  verify_without_weights:
+    value: true
+    note: >-
+      `verify` reads only `model.comm` (public Poseidon2 Merkle weight roots + traced
+      ZKCircuit topology) and proof bytes; it never accesses `/models` or weight tensors.
+    source: "https://github.com/tigerneil/zkjax/blob/be0d39d88df99359f8f2cc1dc247941c8638b6be/zkjax/transparent_ai.py"
+  hides_weights:
+    value: true
+    note: >-
+      Weight tensors are committed using 2Q-query Vandermonde LDE blinding and 124-bit
+      CSPRNG Poseidon2 leaf salts under `zk_blinding=True`.
+    source: "https://github.com/tigerneil/zkjax/blob/be0d39d88df99359f8f2cc1dc247941c8638b6be/zkjax/pcs/fri.py"
+  no_trusted_party:
+    value: true
+    trust_rests_on: "transparent_hash_based_pcs"
+    note: >-
+      Uses transparent BaseFold PCS + Poseidon2 Merkle trees + Blake2b Fiat-Shamir;
+      no trusted setup or powers-of-tau ceremony is required.
+    source: "https://github.com/tigerneil/zkjax/blob/be0d39d88df99359f8f2cc1dc247941c8638b6be/README.md"
+  full_model_coverage:
+    value: true
+    note: >-
+      Traces and proves every operation in the model graph (embedding matmul, RMSNorm,
+      RoPE, causal GQA, SwiGLU, MLP, and LM head logits) with zero unproved layers.
+    source: "https://github.com/tigerneil/zkjax/blob/be0d39d88df99359f8f2cc1dc247941c8638b6be/zkjax/tracer/compiler.py"
+  deterministic_greedy:
+    value: true
+    note: >-
+      Every autoregressive step computes argmax over the cryptographically verified
+      output logits tensor; verifier replays greedy argmax equality across all steps.
+verifier_inputs:
+  program: "zkjax-adapter verify"
+  commit_record: ["commitment_id", "verifier_files/model.comm"]
+  request: ["request"]
+  reply: ["claimed_output"]
+  proof: ["manifest.json", "step_*.zkjax"]
+  architecture_visible: "traced ZKCircuit gate graph inside model.comm"
